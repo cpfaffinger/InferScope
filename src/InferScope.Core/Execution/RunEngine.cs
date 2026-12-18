@@ -100,12 +100,24 @@ public sealed class RunEngine
         IProgress<ExecutionResult>? progress,
         CancellationToken cancellationToken)
     {
+        var acquired = false;
         try
         {
             await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+            acquired = true;
         }
         catch (OperationCanceledException)
         {
+        }
+
+        // A slot released by a cancelled request can be handed to a waiter before the waiter sees the cancellation.
+        if (!acquired || cancellationToken.IsCancellationRequested)
+        {
+            if (acquired)
+            {
+                gate.Release();
+            }
+
             result.Status = ResultStatus.Cancelled;
             result.Error = "Cancelled before start.";
             progress?.Report(result);

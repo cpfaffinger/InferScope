@@ -82,6 +82,39 @@
             </StackPanel>
         </Expander>
 
+        <Expander Header="Video generation" Margin="0,8,0,0">
+            <StackPanel Margin="0,6,0,0">
+                <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap"
+                           Text="Video models run as asynchronous jobs: InferScope submits the prompt, polls the job and downloads the video. Empty fields use the vendor's defaults. Extra vendor options (e.g. first-frame images) go into the extra body JSON." />
+                <UniformGrid Columns="3" Margin="0,4,0,0">
+                    <StackPanel Margin="0,0,8,0">
+                        <TextBlock Text="Duration (s)" Style="{StaticResource FieldLabel}" />
+                        <ui:TextBox Text="{Binding VideoDurationText, UpdateSourceTrigger=LostFocus}" PlaceholderText="default" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,8,0">
+                        <TextBlock Text="Resolution" Style="{StaticResource FieldLabel}" />
+                        <ComboBox ItemsSource="{Binding VideoResolutionOptions}" Text="{Binding VideoResolution}" IsEditable="True" />
+                    </StackPanel>
+                    <StackPanel>
+                        <TextBlock Text="Aspect ratio" Style="{StaticResource FieldLabel}" />
+                        <ComboBox ItemsSource="{Binding VideoAspectRatioOptions}" Text="{Binding VideoAspectRatio}" IsEditable="True" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,8,0">
+                        <TextBlock Text="Audio track" Style="{StaticResource FieldLabel}" />
+                        <ComboBox ItemsSource="{Binding VideoAudioOptions}" SelectedItem="{Binding VideoAudio}" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,8,0" ToolTip="Sent as max_cost. MartLLM rejects jobs above this price; other vendors may ignore it.">
+                        <TextBlock Text="Max cost per video ($)" Style="{StaticResource FieldLabel}" />
+                        <ui:TextBox Text="{Binding VideoMaxCostText, UpdateSourceTrigger=LostFocus}" PlaceholderText="no limit" />
+                    </StackPanel>
+                    <StackPanel ToolTip="Upper bound for the whole job (submit, polling, download).">
+                        <TextBlock Text="Job timeout (s)" Style="{StaticResource FieldLabel}" />
+                        <ui:TextBox Text="{Binding VideoTimeoutText, UpdateSourceTrigger=LostFocus}" PlaceholderText="900" />
+                    </StackPanel>
+                </UniformGrid>
+            </StackPanel>
+        </Expander>
+
         <Expander Margin="0,8,0,0">
             <Expander.Header>
                 <StackPanel Orientation="Horizontal">

@@ -44,6 +44,11 @@ public static class AssertionEvaluator
             case AssertionType.Succeeded:
                 return r.Status == ResultStatus.Succeeded ? (true, "Succeeded") : (false, r.Error ?? r.Status.ToString());
 
+            case AssertionType.HasVideo:
+                return r.Video?.Base64Data is { Length: > 0 }
+                    ? (true, string.Create(CultureInfo.InvariantCulture, $"{r.Video.MimeType}, {r.Video.ByteLength:N0} bytes"))
+                    : (false, "No video in the result");
+
             case AssertionType.Contains:
                 return text.Contains(value, comparison) ? (true, "Found") : (false, $"Not found in: {Snippet(text)}");
 

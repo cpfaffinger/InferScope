@@ -73,6 +73,7 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                             <controls:AudioPlayer Artifact="{Binding Audio}" Visibility="{Binding HasAudio, Converter={StaticResource BoolToVisibility}}" />
+                            <controls:VideoPlayer Artifact="{Binding Video}" MaxVideoHeight="520" Margin="0,8,0,0" Visibility="{Binding HasVideo, Converter={StaticResource BoolToVisibility}}" />
                         </StackPanel>
                     </ScrollViewer>
                 </Grid>

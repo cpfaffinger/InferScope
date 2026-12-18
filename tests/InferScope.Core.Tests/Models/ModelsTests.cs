@@ -106,7 +106,7 @@ public class ExecutionKindResolverTests
     [InlineData(ModelCapability.TextCompletion, ExecutionKind.TextCompletion)]
     [InlineData(ModelCapability.Chat | ModelCapability.TextCompletion, ExecutionKind.Chat)]
     [InlineData(ModelCapability.Realtime | ModelCapability.AudioInput, ExecutionKind.Unsupported)]
-    [InlineData(ModelCapability.VideoGeneration, ExecutionKind.Unsupported)]
+    [InlineData(ModelCapability.VideoGeneration, ExecutionKind.VideoGeneration)]
     [InlineData(ModelCapability.ImageEdit, ExecutionKind.Unsupported)]
     [InlineData(ModelCapability.None, ExecutionKind.Unsupported)]
     public void Resolve(ModelCapability caps, ExecutionKind expected) => Assert.Equal(expected, ExecutionKindResolver.Resolve(caps));

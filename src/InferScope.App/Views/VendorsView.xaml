@@ -156,6 +156,16 @@
                                     <TextBox Text="{Binding HeadersText, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource CodeBox}" MinHeight="70" />
                                     <TextBlock Text="Catalog URL (optional public model catalog merged into the list)" Style="{StaticResource FieldLabel}" />
                                     <ui:TextBox Text="{Binding CatalogUrl, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}" PlaceholderText="https://…/public/models" />
+                                    <UniformGrid Columns="2">
+                                        <StackPanel Margin="0,0,8,0" ToolTip="Relative to the base URL. Some vendors list only chat models by default, e.g. MartLLM needs models?type=all.">
+                                            <TextBlock Text="Model list path" Style="{StaticResource FieldLabel}" />
+                                            <ui:TextBox Text="{Binding ModelsPath, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}" PlaceholderText="models" />
+                                        </StackPanel>
+                                        <StackPanel ToolTip="Relative to the base URL. Endpoint that starts asynchronous video jobs.">
+                                            <TextBlock Text="Video generation path" Style="{StaticResource FieldLabel}" />
+                                            <ui:TextBox Text="{Binding VideoGenerationPath, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}" PlaceholderText="videos" />
+                                        </StackPanel>
+                                    </UniformGrid>
                                     <Grid Margin="0,10,0,0">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" />

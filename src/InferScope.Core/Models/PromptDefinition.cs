@@ -42,6 +42,24 @@ public sealed class PromptDefinition
     /// <summary>Image size for generation, e.g. 1024x1024.</summary>
     public string? ImageSize { get; set; }
 
+    /// <summary>Requested video length in seconds (video generation).</summary>
+    public int? VideoDurationSeconds { get; set; }
+
+    /// <summary>Video resolution, e.g. 720p or 1080p.</summary>
+    public string? VideoResolution { get; set; }
+
+    /// <summary>Video aspect ratio, e.g. 16:9 or 9:16.</summary>
+    public string? VideoAspectRatio { get; set; }
+
+    /// <summary>Ask the model to generate a soundtrack; null leaves the vendor default.</summary>
+    public bool? VideoGenerateAudio { get; set; }
+
+    /// <summary>Upper cost bound sent as <c>max_cost</c> (honoured by MartLLM).</summary>
+    public decimal? VideoMaxCostUsd { get; set; }
+
+    /// <summary>How long to wait for a video job before giving up (default 900 s).</summary>
+    public int? VideoTimeoutSeconds { get; set; }
+
     /// <summary>Documents for rerank requests, one per line.</summary>
     public string? RerankDocuments { get; set; }
 

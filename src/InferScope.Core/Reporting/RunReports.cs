@@ -23,6 +23,9 @@ public static class RunReports
 {
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
+    /// <summary>Videos up to this size are embedded into HTML reports as data URIs.</summary>
+    public const int MaxEmbeddedVideoBytes = 40 * 1024 * 1024;
+
     public static string FileExtension(ReportFormat format) => format switch
     {
         ReportFormat.Html => ".html",
@@ -127,6 +130,11 @@ public static class RunReports
                 sb.AppendLine(Inv, $"*Audio: {r.Audio.MimeType}, {r.Audio.ByteLength:N0} bytes*").AppendLine();
             }
 
+            if (r.Video is not null)
+            {
+                sb.AppendLine(Inv, $"*Video: {r.Video.MimeType}, {r.Video.ByteLength:N0} bytes*").AppendLine();
+            }
+
             foreach (var a in r.Assertions)
             {
                 sb.AppendLine(Inv, $"- {(a.Passed ? "✅" : "❌")} {Md(a.Description)} — {Md(a.Message)}");
@@ -219,6 +227,18 @@ public static class RunReports
             sb.AppendLine(Inv, $"<audio controls src=\"data:{r.Audio.MimeType};base64,{r.Audio.Base64Data}\"></audio>");
         }
 
+        if (r.Video?.Base64Data is not null)
+        {
+            if (r.Video.ByteLength <= MaxEmbeddedVideoBytes)
+            {
+                sb.AppendLine(Inv, $"<video controls preload=\"metadata\" src=\"data:{H(r.Video.MimeType)};base64,{r.Video.Base64Data}\"></video>");
+            }
+            else
+            {
+                sb.AppendLine(Inv, $"<p class=\"muted\">Video not embedded ({r.Video.ByteLength / 1024d / 1024d:0.0} MB is above the {MaxEmbeddedVideoBytes / 1024 / 1024} MB limit). Export the run as JSON or save it from the app.</p>");
+            }
+        }
+
         if (!string.IsNullOrEmpty(r.ReasoningText))
         {
             sb.AppendLine(Inv, $"<details><summary>Reasoning</summary><pre>{H(r.ReasoningText)}</pre></details>");
@@ -283,7 +303,7 @@ pre{white-space:pre-wrap;word-break:break-word;background:rgba(127,127,127,.08);
 table{border-collapse:collapse;width:100%;background:var(--card)}th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}th{background:rgba(127,127,127,.08)}td.num{text-align:right;font-variant-numeric:tabular-nums}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:16px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;overflow:hidden}
-.card img{max-width:100%;border-radius:6px;margin:6px 0}.card audio{width:100%;margin:6px 0}
+.card img{max-width:100%;border-radius:6px;margin:6px 0}.card audio{width:100%;margin:6px 0}.card video{width:100%;max-height:480px;border-radius:6px;margin:6px 0;background:#000}
 .badge{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:600;background:var(--line);color:var(--fg);vertical-align:middle}
 .badge.ok{background:var(--ok);color:#fff}.badge.fail{background:var(--fail);color:#fff}.badge.warn{background:var(--warn);color:#000}
 .error{border-left:3px solid var(--fail);padding:6px 10px;margin:6px 0;background:rgba(218,54,51,.1)}

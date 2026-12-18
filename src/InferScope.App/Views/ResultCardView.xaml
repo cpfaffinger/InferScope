@@ -42,7 +42,10 @@
                 <Border ToolTip="Cost (reported by vendor, or estimated from catalog pricing)"><TextBlock Style="{StaticResource PillText}" Text="{Binding CostText}" /></Border>
             </WrapPanel>
 
-            <ProgressBar IsIndeterminate="True" Height="3" Margin="0,6,0,0" Visibility="{Binding IsRunning, Converter={StaticResource BoolToVisibility}}" />
+            <ProgressBar IsIndeterminate="{Binding IsIndeterminate, Mode=OneWay}" Value="{Binding JobProgressPercent, Mode=OneWay}" Maximum="100" Height="3" Margin="0,6,0,0"
+                         Visibility="{Binding IsRunning, Converter={StaticResource BoolToVisibility}}" />
+            <TextBlock Text="{Binding JobText}" Style="{StaticResource Muted}" Margin="0,4,0,0" ToolTip="Asynchronous vendor job (status polled every few seconds)"
+                       Visibility="{Binding HasJobProgress, Converter={StaticResource BoolToVisibility}}" />
 
             <!-- Error -->
             <Border Margin="0,8,0,0" Padding="8" CornerRadius="6" Background="#22DA3633" Visibility="{Binding HasError, Converter={StaticResource BoolToVisibility}}">
@@ -85,6 +88,7 @@
 
             <!-- Audio -->
             <controls:AudioPlayer Artifact="{Binding Audio}" Margin="0,8,0,0" Visibility="{Binding HasAudio, Converter={StaticResource BoolToVisibility}}" />
+            <controls:VideoPlayer Artifact="{Binding Video}" MaxVideoHeight="260" Margin="0,8,0,0" Visibility="{Binding HasVideo, Converter={StaticResource BoolToVisibility}}" />
         </StackPanel>
     </Border>
 </UserControl>

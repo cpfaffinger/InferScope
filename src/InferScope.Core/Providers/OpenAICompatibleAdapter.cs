@@ -10,12 +10,13 @@ using InferScope.Core.Util;
 namespace InferScope.Core.Providers;
 
 /// <summary>Adapter for the OpenAI REST dialect spoken by most vendors.</summary>
-public sealed class OpenAICompatibleAdapter : IProviderAdapter
+public sealed partial class OpenAICompatibleAdapter : IProviderAdapter
 {
     private static readonly HashSet<ExecutionKind> Kinds =
     [
         ExecutionKind.Chat, ExecutionKind.TextCompletion, ExecutionKind.ImageGeneration, ExecutionKind.TextToSpeech,
         ExecutionKind.SpeechToText, ExecutionKind.Embedding, ExecutionKind.Rerank, ExecutionKind.Moderation,
+        ExecutionKind.VideoGeneration,
     ];
 
     private readonly HttpClient http;
@@ -36,7 +37,7 @@ public sealed class OpenAICompatibleAdapter : IProviderAdapter
         var result = new ModelListResult();
         try
         {
-            using var request = CreateRequest(HttpMethod.Get, profile, "models");
+            using var request = CreateRequest(HttpMethod.Get, profile, string.IsNullOrWhiteSpace(profile.ModelsPath) ? "models" : profile.ModelsPath.Trim());
             var response = await HttpCapture.SendAsync(http, request, null, result.Exchanges, cancellationToken).ConfigureAwait(false);
             if (!response.IsSuccess)
             {
@@ -102,6 +103,7 @@ public sealed class OpenAICompatibleAdapter : IProviderAdapter
             ExecutionKind.Embedding => EmbeddingAsync(profile, model, prompt, result, cancellationToken),
             ExecutionKind.Rerank => RerankAsync(profile, model, prompt, result, cancellationToken),
             ExecutionKind.Moderation => ModerationAsync(profile, model, prompt, result, cancellationToken),
+            ExecutionKind.VideoGeneration => VideoAsync(profile, model, prompt, result, cancellationToken),
             _ => throw new ProviderException($"Execution kind '{kind}' is not supported for OpenAI-compatible endpoints."),
         };
 

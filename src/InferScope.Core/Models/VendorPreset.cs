@@ -25,6 +25,10 @@ public sealed record VendorPreset
 
     public bool UseMaxCompletionTokens { get; init; }
 
+    public string? ModelsPath { get; init; }
+
+    public string? VideoGenerationPath { get; init; }
+
     /// <summary>Creates a new profile pre-filled from this preset.</summary>
     public VendorProfile CreateProfile() => new()
     {
@@ -34,6 +38,9 @@ public sealed record VendorPreset
         BaseUrl = BaseUrl,
         CatalogUrl = CatalogUrl,
         UseMaxCompletionTokens = UseMaxCompletionTokens,
+        ModelsPath = ModelsPath,
+        VideoGenerationPath = VideoGenerationPath,
+        Revision = VendorProfile.CurrentRevision,
         Headers = new Dictionary<string, string>(DefaultHeaders, StringComparer.OrdinalIgnoreCase),
         Notes = Notes,
     };
@@ -97,7 +104,8 @@ public static class VendorPresets
         {
             Id = "openrouter", Name = "OpenRouter", BaseUrl = "https://openrouter.ai/api/v1",
             ApiKeyEnvironmentVariable = "OPENROUTER_API_KEY", DocsUrl = "https://openrouter.ai/docs",
-            Notes = "Rich model metadata: modalities, supported parameters, pricing.",
+            ModelsPath = "models?output_modalities=all",
+            Notes = "Rich model metadata: modalities, supported parameters, pricing. Lists every output modality, video included.",
         },
         new()
         {
@@ -110,7 +118,8 @@ public static class VendorPresets
         {
             Id = "martllm", Name = "MartLLM", BaseUrl = "https://api.martllm.com/v1",
             ApiKeyEnvironmentVariable = "MARTLLM_API_KEY", DocsUrl = "https://martllm.com/docs",
-            Notes = "Marketplace with OpenAI- and Anthropic-compatible endpoints; metadata includes modalities and pricing.",
+            ModelsPath = "models?type=all", VideoGenerationPath = "video/generations",
+            Notes = "Marketplace with OpenAI- and Anthropic-compatible endpoints; metadata includes modalities and pricing. Lists chat, image, video and audio models.",
         },
         new()
         {

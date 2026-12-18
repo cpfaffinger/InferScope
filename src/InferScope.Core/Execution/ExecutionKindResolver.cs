@@ -17,6 +17,11 @@ public static class ExecutionKindResolver
             return ExecutionKind.ImageGeneration;
         }
 
+        if (caps.HasFlag(ModelCapability.VideoGeneration))
+        {
+            return ExecutionKind.VideoGeneration;
+        }
+
         if (caps.HasFlag(ModelCapability.TextToSpeech))
         {
             return ExecutionKind.TextToSpeech;
@@ -63,6 +68,7 @@ public static class ExecutionKindResolver
         ExecutionKind.Embedding => "Embedding",
         ExecutionKind.Rerank => "Rerank",
         ExecutionKind.Moderation => "Moderation",
+        ExecutionKind.VideoGeneration => "Video",
         _ => "Unsupported",
     };
 }

@@ -161,6 +161,8 @@ public sealed partial class VendorsViewModel : ObservableObject
         SelectedProfile.BaseUrl = preset.BaseUrl;
         SelectedProfile.ApiStyle = preset.ApiStyle;
         SelectedProfile.CatalogUrl = preset.CatalogUrl;
+        SelectedProfile.ModelsPath = preset.ModelsPath;
+        SelectedProfile.VideoGenerationPath = preset.VideoGenerationPath;
         SelectedProfile.UseMaxCompletionTokens = preset.UseMaxCompletionTokens;
         SelectedProfile.HeadersText = ProfileViewModel.FormatHeaders(new Dictionary<string, string>(preset.DefaultHeaders));
     }

@@ -24,6 +24,12 @@ public sealed class VendorProfile
     /// <summary>Optional public catalog used to enrich the model list with metadata.</summary>
     public string? CatalogUrl { get; set; }
 
+    /// <summary>Path (relative to the base URL) that lists models; null means <c>models</c>. May carry a query, e.g. <c>models?type=all</c>.</summary>
+    public string? ModelsPath { get; set; }
+
+    /// <summary>Path that starts video jobs; null means <c>videos</c>.</summary>
+    public string? VideoGenerationPath { get; set; }
+
     /// <summary>Send <c>max_completion_tokens</c> instead of <c>max_tokens</c> (required by newer OpenAI models).</summary>
     public bool UseMaxCompletionTokens { get; set; }
 
@@ -32,6 +38,23 @@ public sealed class VendorProfile
     public int TimeoutSeconds { get; set; } = 120;
 
     public string? Notes { get; set; }
+
+    /// <summary>Settings revision; null for profiles saved before model/video paths existed (they get the preset's paths on load).</summary>
+    public int? Revision { get; set; }
+
+    public const int CurrentRevision = 2;
+
+    /// <summary>Fills settings introduced after the profile was saved from its preset.</summary>
+    public void Upgrade()
+    {
+        if (Revision is null && VendorPresets.Find(PresetId) is { } preset)
+        {
+            ModelsPath ??= preset.ModelsPath;
+            VideoGenerationPath ??= preset.VideoGenerationPath;
+        }
+
+        Revision = CurrentRevision;
+    }
 
     public VendorProfile Clone()
     {

@@ -49,6 +49,7 @@ public enum ExecutionKind
     Embedding,
     Rerank,
     Moderation,
+    VideoGeneration,
     Unsupported,
 }
 

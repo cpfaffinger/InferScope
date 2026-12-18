@@ -54,6 +54,15 @@ public sealed class MediaArtifact
 
     public string? Url { get; set; }
 
+    /// <summary>Pixel width, when the vendor reports it.</summary>
+    public int? Width { get; set; }
+
+    /// <summary>Pixel height, when the vendor reports it.</summary>
+    public int? Height { get; set; }
+
+    /// <summary>Playback length in seconds (video/audio), when the vendor reports it.</summary>
+    public double? DurationSeconds { get; set; }
+
     public byte[]? GetBytes() => Base64Data is null ? null : Convert.FromBase64String(Base64Data);
 
     [JsonIgnore]
@@ -72,6 +81,9 @@ public sealed class MediaArtifact
         "audio/flac" => ".flac",
         "audio/aac" => ".aac",
         "audio/pcm" or "audio/l16" => ".pcm",
+        "video/mp4" => ".mp4",
+        "video/webm" => ".webm",
+        "video/quicktime" => ".mov",
         _ => ".bin",
     };
 
@@ -127,6 +139,21 @@ public sealed class ExecutionResult
     public List<MediaArtifact> Images { get; set; } = [];
 
     public MediaArtifact? Audio { get; set; }
+
+    public MediaArtifact? Video { get; set; }
+
+    /// <summary>Vendor job id for asynchronous executions (video generation).</summary>
+    public string? JobId { get; set; }
+
+    /// <summary>Last vendor job status (queued, running, completed, ...), normalised to lower case.</summary>
+    public string? JobStatus { get; set; }
+
+    /// <summary>Job progress 0..1, when the vendor reports it.</summary>
+    public double? JobProgress { get; set; }
+
+    /// <summary>Called by adapters while an asynchronous job advances, so a UI can refresh.</summary>
+    [JsonIgnore]
+    public Action? JobUpdated { get; set; }
 
     public int? EmbeddingDimensions { get; set; }
 

@@ -60,7 +60,7 @@ public class ModelCatalogParserTests
         Assert.Equal(ExecutionKind.Chat, models["abliteration-abliterated-model-large-flash"].DefaultKind);
         Assert.Equal(ExecutionKind.ImageGeneration, models["flux-2-flex"].DefaultKind);
         Assert.Equal(ExecutionKind.ImageGeneration, models["firered-image"].DefaultKind);
-        Assert.Equal(ExecutionKind.Unsupported, models["cosmos-predict"].DefaultKind);
+        Assert.Equal(ExecutionKind.VideoGeneration, models["cosmos-predict"].DefaultKind);
         Assert.Equal(ExecutionKind.Embedding, models["all-minilm-l12-v2"].DefaultKind);
         Assert.Equal(ExecutionKind.TextToSpeech, models["assemblyai-tts-1"].DefaultKind);
         Assert.Equal(ExecutionKind.SpeechToText, models["fal-wizper"].DefaultKind);

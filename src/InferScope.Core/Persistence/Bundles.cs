@@ -51,6 +51,7 @@ public static class Transfer
         foreach (var p in profiles)
         {
             p.Headers = new Dictionary<string, string>(p.Headers ?? [], StringComparer.OrdinalIgnoreCase);
+            p.Upgrade();
             if (secrets is not null)
             {
                 p.ApiKey = secrets.DecodeFromStorage(p.ApiKey);

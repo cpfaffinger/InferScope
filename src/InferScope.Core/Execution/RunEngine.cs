@@ -23,6 +23,9 @@ public sealed class RunOptions
 /// <summary>Fans prompts out over models with bounded concurrency, timeouts and cancellation.</summary>
 public sealed class RunEngine
 {
+    /// <summary>Default upper bound for a whole video job (submit, polling and download).</summary>
+    public const int DefaultVideoTimeoutSeconds = 900;
+
     private readonly ProviderRegistry registry;
 
     public RunEngine(ProviderRegistry registry)
@@ -149,6 +152,14 @@ public sealed class RunEngine
         progress?.Report(result);
 
         var effectiveTimeout = timeout ?? TimeSpan.FromSeconds(Math.Max(1, target.Profile.TimeoutSeconds));
+        if (result.Kind == ExecutionKind.VideoGeneration)
+        {
+            // Video jobs run for minutes: the request timeout covers single HTTP calls, this bounds the whole job.
+            var videoTimeout = TimeSpan.FromSeconds(Math.Clamp(prompt.VideoTimeoutSeconds ?? DefaultVideoTimeoutSeconds, 1, 7200));
+            effectiveTimeout = videoTimeout > effectiveTimeout ? videoTimeout : effectiveTimeout;
+            result.JobUpdated = () => progress?.Report(result);
+        }
+
         using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeoutCts.CancelAfter(effectiveTimeout);
         var stopwatch = Stopwatch.StartNew();
@@ -157,7 +168,7 @@ public sealed class RunEngine
         {
             if (result.Kind == ExecutionKind.Unsupported)
             {
-                throw new ProviderException("This model type cannot be executed (e.g. realtime or video). Override the execution kind to try anyway.");
+                throw new ProviderException("This model type cannot be executed (e.g. realtime). Override the execution kind to try anyway.");
             }
 
             var adapter = registry.Get(target.Profile.ApiStyle);
@@ -191,6 +202,7 @@ public sealed class RunEngine
         }
         finally
         {
+            result.JobUpdated = null;
             result.LatencyMs = stopwatch.Elapsed.TotalMilliseconds;
             result.CostUsd = CostEstimator.Estimate(target.Model, result);
             if (assertions is { Count: > 0 })

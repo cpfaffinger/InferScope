@@ -114,6 +114,36 @@ public sealed partial class ProfileViewModel : ObservableObject
         }
     }
 
+    public string? ModelsPath
+    {
+        get => Model.ModelsPath;
+        set
+        {
+            var v = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+            if (Model.ModelsPath != v)
+            {
+                Model.ModelsPath = v;
+                OnPropertyChanged();
+                MarkDirty();
+            }
+        }
+    }
+
+    public string? VideoGenerationPath
+    {
+        get => Model.VideoGenerationPath;
+        set
+        {
+            var v = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+            if (Model.VideoGenerationPath != v)
+            {
+                Model.VideoGenerationPath = v;
+                OnPropertyChanged();
+                MarkDirty();
+            }
+        }
+    }
+
     public bool UseMaxCompletionTokens
     {
         get => Model.UseMaxCompletionTokens;

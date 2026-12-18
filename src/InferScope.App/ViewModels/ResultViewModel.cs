@@ -109,9 +109,32 @@ public sealed partial class ResultViewModel : ObservableObject
 
     public bool IsRunning => Result.Status is ResultStatus.Running or ResultStatus.Pending;
 
+    /// <summary>Running asynchronous job (video): status and progress are shown instead of the spinner.</summary>
+    public bool HasJobProgress => Result.Status == ResultStatus.Running && Result.JobStatus is not null;
+
+    public bool IsIndeterminate => IsRunning && Result.JobProgress is null;
+
+    public double JobProgressPercent => (Result.JobProgress ?? 0) * 100;
+
+    public string JobText
+    {
+        get
+        {
+            if (Result.JobStatus is null)
+            {
+                return string.Empty;
+            }
+
+            var elapsed = Result.StartedAt is { } started ? $" · {(DateTimeOffset.Now - started).TotalSeconds:0} s" : string.Empty;
+            var percent = Result.JobProgress is { } p ? $" · {p * 100:0} %" : string.Empty;
+            return $"Job {Result.JobStatus.Replace('_', ' ')}{percent}{elapsed}";
+        }
+    }
+
     public string StatusText => Result.Status switch
     {
         ResultStatus.Pending => "Queued",
+        ResultStatus.Running when Result.JobStatus is not null => $"Job {Result.JobStatus.Replace('_', ' ')}",
         ResultStatus.Running => "Running…",
         ResultStatus.Succeeded => "OK",
         ResultStatus.Failed => "Failed",
@@ -174,6 +197,10 @@ public sealed partial class ResultViewModel : ObservableObject
     public MediaArtifact? Audio => Result.Audio;
 
     public bool HasAudio => Result.Audio?.Base64Data is not null;
+
+    public MediaArtifact? Video => Result.Video;
+
+    public bool HasVideo => Result.Video?.Base64Data is not null;
 
     [ObservableProperty]
     public partial IReadOnlyList<ImageItemViewModel> Images { get; set; } = [];

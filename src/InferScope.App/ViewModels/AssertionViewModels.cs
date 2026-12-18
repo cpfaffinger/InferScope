@@ -92,7 +92,7 @@ public sealed class AssertionItemViewModel : ObservableObject
 
     public string Summary => Model.Describe();
 
-    public bool NeedsValue => Model.Type is not (AssertionType.Succeeded or AssertionType.IsJson);
+    public bool NeedsValue => Model.Type is not (AssertionType.Succeeded or AssertionType.IsJson or AssertionType.HasVideo);
 
     public bool NeedsValue2 => Model.Type == AssertionType.JsonPathEquals;
 

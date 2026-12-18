@@ -229,6 +229,9 @@ public static partial class CapabilityDetector
                 case "image": case "images": caps |= ModelCapability.ImageGeneration; break;
                 case "audio": caps |= ModelCapability.AudioOutput; break;
                 case "video": caps |= ModelCapability.VideoGeneration; break;
+                case "speech": caps |= ModelCapability.TextToSpeech; break;
+                case "transcription": caps |= ModelCapability.SpeechToText; break;
+                case "rerank": caps |= ModelCapability.Rerank; break;
                 case "embedding": case "embeddings": case "vector": caps |= ModelCapability.Embedding; break;
             }
         }

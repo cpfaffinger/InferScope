@@ -35,7 +35,7 @@ Answering *"which model at which vendor gives me the best answer for **this** pr
 ### Non-goals (v1)
 
 * Token streaming visualisation (responses are captured as complete exchanges, which keeps the debug view exact).
-* Realtime/WebSocket and asynchronous video-generation APIs (models are catalogued and filterable, but not executable).
+* Realtime/WebSocket APIs (models are catalogued and filterable, but not executable).
 * Multi-turn chat. InferScope is a comparison and test bench, not a chat client.
 * LLM-as-a-judge grading (planned, see §12).
 
@@ -99,6 +99,8 @@ OpenAI, Anthropic, Google Gemini (OpenAI-compatible endpoint), Mistral, Groq, To
 
 ### 6.3 Catalog enrichment
 
+Some vendors list only chat models under `/models` by default. A profile therefore has a **model list path**: the MartLLM preset uses `models?type=all` and the OpenRouter preset `models?output_modalities=all`, which adds image, video, speech, transcription, embedding and rerank models (MartLLM: 774 instead of 278 entries, OpenRouter: 784 instead of 475, December 2026). Profiles saved before this setting existed get their preset's paths on load.
+
 Some vendors return thin `/models` payloads but publish a richer public catalog (CheaperInference: `/public/models` with `model_type`, `features`, endpoint and per-million pricing). A profile can therefore carry an optional **catalog URL**; its entries are merged by model id into the authenticated list. The authenticated list remains authoritative for *which* models are available.
 
 ### 6.4 Capability detection
@@ -124,7 +126,22 @@ When metadata provides no primary kind, **name heuristics** apply (`whisper`/`tr
 * Every status change is reported through `IProgress<ExecutionResult>`, which marshals onto the UI thread.
 * Timeouts, user cancellation, HTTP errors and transport errors are distinguished in the result.
 * **Cost** is computed from vendor-reported cost (if present, e.g. `usage.cost`) or from catalog prices × token usage.
+* **Video generation** is asynchronous at every vendor: submit a job, poll it, download the file (see 7.1).
 * **Metrics per result:** total latency, time to response headers, input/output/reasoning tokens, tokens per second, output length, cost, finish reason.
+
+### 7.1 Video generation
+
+There is no common video API, so `VideoJob` normalises the dialects in use (checked against the vendor docs in December 2026):
+
+| | OpenRouter | MartLLM | Sora-style gateways |
+|---|---|---|---|
+| Submit | `POST /videos` | `POST /video/generations` (profile setting *video generation path*) | `POST /videos` |
+| Job | `id`, `polling_url`, `status` | `id`, `poll_url`, `cancel_url`, `status`, `progress` 0..1 | `id`, `status`, `progress` 0..100 |
+| States | pending, in_progress, completed, failed, cancelled, expired | queued, running, succeeded, failed, canceled, expired | queued, in_progress, completed, failed |
+| Result | `unsigned_urls[]` (key, same origin), `urls[]` (pre-signed) | `results[].url` + `content_type`, `width`, `height`, `duration_seconds` | `GET /videos/{id}/content` |
+| Cost | `usage.cost` | `usage.cost_usd` | – |
+
+The request body carries `model`, `prompt` and, when set, `duration`, `resolution`, `aspect_ratio`, `generate_audio` and `max_cost` (MartLLM refuses jobs above that price); anything else goes into the extra body JSON. Polling backs off from 2 s to 8 s; every poll is captured in the HTTP debug view, and `ExecutionResult.JobStatus`/`JobProgress` drive a live progress bar. A whole job is bounded by its own timeout (default 900 s) instead of the per-request timeout. On cancellation or timeout InferScope calls the job's `cancel_url`, if the vendor provides one, so an abandoned job stops being billed. The API key is only attached to URLs on the vendor's own origin; pre-signed CDN links never receive it. Videos are stored in the run (base64), played inline through Media Foundation, and embedded into HTML reports up to 40 MB. OpenAI's Sora API and Google's Veo preview were shut down in autumn 2026; Gemini's successor uses a different endpoint (`interactions`) and is on the roadmap.
 
 ## 8. Control instances: assertions and test suites
 
@@ -185,6 +202,7 @@ Responsiveness rules: all I/O is async; search is debounced; grids are virtualis
 
 * Streaming mode with time-to-first-token measurement.
 * LLM-as-judge assertion (grade output with a chosen model and rubric).
-* Native Gemini adapter, Azure OpenAI deployments.
+* Native Gemini adapter (including Gemini Omni video via `interactions`), Azure OpenAI deployments.
+* Image-to-video (first/last frame) without hand-written extra body JSON.
 * Responses API and multi-turn conversations.
 * Scheduled suite runs with trend charts (latency/cost/pass rate over time).

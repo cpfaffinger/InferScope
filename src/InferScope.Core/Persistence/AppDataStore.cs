@@ -67,6 +67,7 @@ public sealed class AppDataStore
             }
 
             profile.Headers = new Dictionary<string, string>(profile.Headers ?? [], StringComparer.OrdinalIgnoreCase);
+            profile.Upgrade();
         }
 
         return profiles;

@@ -21,6 +21,7 @@ public sealed record KindOption(string Label, ExecutionKind? Value)
         new("Embedding", ExecutionKind.Embedding),
         new("Rerank", ExecutionKind.Rerank),
         new("Moderation", ExecutionKind.Moderation),
+        new("Video generation", ExecutionKind.VideoGeneration),
     ];
 
     public override string ToString() => Label;
@@ -141,6 +142,65 @@ public sealed partial class PromptEditorViewModel : ObservableObject
     {
         get => model.ImageSize ?? string.Empty;
         set => Set(model.ImageSize, string.IsNullOrWhiteSpace(value) ? null : value, v => model.ImageSize = v);
+    }
+
+    public IReadOnlyList<string> VideoResolutionOptions { get; } = ["", "480p", "720p", "1080p", "4K"];
+
+    public IReadOnlyList<string> VideoAspectRatioOptions { get; } = ["", "16:9", "9:16", "1:1", "4:3", "3:4", "21:9"];
+
+    public IReadOnlyList<string> VideoAudioOptions { get; } = ["Vendor default", "With audio", "Silent"];
+
+    public string VideoDurationText
+    {
+        get => model.VideoDurationSeconds?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
+        set
+        {
+            model.VideoDurationSeconds = int.TryParse(value?.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var i) && i > 0 ? i : null;
+            OnPropertyChanged();
+        }
+    }
+
+    public string VideoResolution
+    {
+        get => model.VideoResolution ?? string.Empty;
+        set => Set(model.VideoResolution, string.IsNullOrWhiteSpace(value) ? null : value.Trim(), v => model.VideoResolution = v);
+    }
+
+    public string VideoAspectRatio
+    {
+        get => model.VideoAspectRatio ?? string.Empty;
+        set => Set(model.VideoAspectRatio, string.IsNullOrWhiteSpace(value) ? null : value.Trim(), v => model.VideoAspectRatio = v);
+    }
+
+    public string VideoAudio
+    {
+        get => model.VideoGenerateAudio switch { true => VideoAudioOptions[1], false => VideoAudioOptions[2], _ => VideoAudioOptions[0] };
+        set
+        {
+            model.VideoGenerateAudio = value == VideoAudioOptions[1] ? true : value == VideoAudioOptions[2] ? false : null;
+            OnPropertyChanged();
+        }
+    }
+
+    public string VideoMaxCostText
+    {
+        get => model.VideoMaxCostUsd?.ToString("0.####", CultureInfo.InvariantCulture) ?? string.Empty;
+        set
+        {
+            var t = value?.Trim().Replace(',', '.');
+            model.VideoMaxCostUsd = decimal.TryParse(t, NumberStyles.Float, CultureInfo.InvariantCulture, out var d) && d > 0 ? d : null;
+            OnPropertyChanged();
+        }
+    }
+
+    public string VideoTimeoutText
+    {
+        get => model.VideoTimeoutSeconds?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
+        set
+        {
+            model.VideoTimeoutSeconds = int.TryParse(value?.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var i) && i > 0 ? i : null;
+            OnPropertyChanged();
+        }
     }
 
     public string? RerankDocuments

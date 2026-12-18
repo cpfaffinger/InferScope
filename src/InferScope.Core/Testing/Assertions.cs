@@ -27,6 +27,7 @@ public enum AssertionType
     MaxOutputTokens,
     HttpStatus,
     Similarity,
+    HasVideo,
 }
 
 /// <summary>What part of the result an assertion inspects.</summary>
@@ -94,6 +95,7 @@ public sealed class AssertionDefinition
             AssertionType.MaxCostUsd => $"cost ≤ ${v}",
             AssertionType.MaxOutputTokens => $"output tokens ≤ {v}",
             AssertionType.HttpStatus => $"HTTP status = {v}",
+            AssertionType.HasVideo => "returns a video",
             AssertionType.Similarity => $"{target} similarity to reference ≥ {(Threshold ?? 0.8).ToString("0.##", CultureInfo.InvariantCulture)}",
             _ => Type.ToString(),
         };

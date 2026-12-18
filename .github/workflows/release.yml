@@ -63,9 +63,11 @@ jobs:
             python -c "import sys,tarfile; t=tarfile.open(sys.argv[1],'w:gz'); i=t.gettarinfo(sys.argv[2],'inferscope'); i.mode=0o755; i.uid=i.gid=0; i.uname=i.gname=''; t.addfile(i,open(sys.argv[2],'rb')); t.close()" "dist/inferscope-cli-$v-$rid.tar.gz" $exe
             if ($LASTEXITCODE) { throw "tar failed for $rid" }
           }
-          Get-ChildItem dist -File | Where-Object Extension -in '.zip','.gz' | ForEach-Object {
-            "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant())  $($_.Name)"
-          } | Set-Content dist/SHA256SUMS.txt -Encoding ascii
+          # LF line endings, so `sha256sum -c` / `shasum -a 256 -c` work on Linux and macOS.
+          $sums = Get-ChildItem dist -File | Where-Object Extension -in '.zip','.gz' | ForEach-Object {
+            "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant())  $($_.Name)`n"
+          }
+          [IO.File]::WriteAllText("$PWD/dist/SHA256SUMS.txt", (-join $sums))
           Get-Content dist/SHA256SUMS.txt
 
       - name: Release notes from CHANGELOG.md

@@ -70,8 +70,8 @@ public sealed partial class OpenAICompatibleAdapter
         }
 
         Publish(result, job);
-        var cancelUrl = job.CancelUrl;
-        var pollUrl = job.PollUrl ?? UrlBuilder.Combine(profile.BaseUrl, $"{path}/{Uri.EscapeDataString(job.Id ?? string.Empty)}");
+        var cancelUrl = ResolveUrl(profile.BaseUrl, job.CancelUrl);
+        var pollUrl = ResolveUrl(profile.BaseUrl, job.PollUrl) ?? UrlBuilder.Combine(profile.BaseUrl, $"{path}/{Uri.EscapeDataString(job.Id ?? string.Empty)}");
         try
         {
             for (var attempt = 0; !job.IsTerminal; attempt++)
@@ -85,13 +85,13 @@ public sealed partial class OpenAICompatibleAdapter
                 }
 
                 job = VideoJob.Parse(response.BodyText);
-                cancelUrl ??= job.CancelUrl;
+                cancelUrl ??= ResolveUrl(profile.BaseUrl, job.CancelUrl);
                 Publish(result, job);
             }
         }
-        catch (OperationCanceledException)
+        catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            // User cancel or timeout: stop the (billed) job at the vendor, best effort.
+            // Cancel, timeout or any polling failure: stop the (billed) job at the vendor, best effort.
             await TryCancelAsync(profile, cancelUrl, result).ConfigureAwait(false);
             throw;
         }
@@ -116,9 +116,35 @@ public sealed partial class OpenAICompatibleAdapter
         result.Text = DescribeVideo(video, job.Outputs.Count);
     }
 
+    /// <summary>
+    /// Makes a vendor URL absolute: MartLLM returns origin-relative paths (<c>/v1/video/generations/{id}</c>),
+    /// others return full URLs. Paths without a leading slash are taken relative to the base URL.
+    /// </summary>
+    internal static string? ResolveUrl(string baseUrl, string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url))
+        {
+            return null;
+        }
+
+        url = url.Trim();
+        if (UrlBuilder.IsValidHttpUrl(url))
+        {
+            return url;
+        }
+
+        if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out var baseUri))
+        {
+            return url;
+        }
+
+        return url.StartsWith('/') ? new Uri(baseUri, url).ToString() : UrlBuilder.Combine(baseUrl, url);
+    }
+
     private static void Publish(ExecutionResult result, VideoJob job)
     {
         result.JobId ??= job.Id;
+        result.JobExpectedSeconds = job.ExpectedSeconds ?? result.JobExpectedSeconds;
         result.JobStatus = job.Status ?? job.State.ToString().ToLowerInvariant();
         result.JobProgress = job.State == VideoJobState.Completed ? 1d : job.Progress ?? result.JobProgress;
         result.JobUpdated?.Invoke();
@@ -141,13 +167,13 @@ public sealed partial class OpenAICompatibleAdapter
             return artifact;
         }
 
-        artifact.Url = output.Url;
-        if (!UrlBuilder.IsValidHttpUrl(output.Url))
+        artifact.Url = ResolveUrl(profile.BaseUrl, output.Url);
+        if (!UrlBuilder.IsValidHttpUrl(artifact.Url))
         {
             throw new ProviderException($"The video job returned an unusable URL: {output.Url}");
         }
 
-        using var request = CreateVendorRequest(HttpMethod.Get, profile, output.Url!);
+        using var request = CreateVendorRequest(HttpMethod.Get, profile, artifact.Url!);
         var response = await HttpCapture.SendAsync(http, request, null, result.Exchanges, ct).ConfigureAwait(false);
         if (!response.IsSuccess)
         {

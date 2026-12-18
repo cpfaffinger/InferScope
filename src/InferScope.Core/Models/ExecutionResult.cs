@@ -151,6 +151,9 @@ public sealed class ExecutionResult
     /// <summary>Job progress 0..1, when the vendor reports it.</summary>
     public double? JobProgress { get; set; }
 
+    /// <summary>Vendor's estimate of the job duration in seconds, when reported.</summary>
+    public int? JobExpectedSeconds { get; set; }
+
     /// <summary>Called by adapters while an asynchronous job advances, so a UI can refresh.</summary>
     [JsonIgnore]
     public Action? JobUpdated { get; set; }

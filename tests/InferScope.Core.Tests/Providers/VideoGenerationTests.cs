@@ -104,7 +104,7 @@ public class VideoGenerationTests
         var (adapter, handler, _) = Create(r => (r.Method.Method, r.Path) switch
         {
             ("POST", "/v1/video/generations") => FakeHttpHandler.Json(
-                """{"id":"mj_1","object":"media.job","kind":"video","status":"queued","estimated_cost_usd":0.11,"poll_url":"https://api.test.local/v1/video/generations/mj_1","cancel_url":"https://api.test.local/v1/video/generations/mj_1"}""",
+                """{"id":"mj_1","object":"media.job","kind":"video","status":"queued","estimated_cost_usd":0.11,"poll_url":"/v1/video/generations/mj_1","cancel_url":"/v1/video/generations/mj_1","expected_seconds":106}""",
                 HttpStatusCode.Accepted),
             ("GET", "/v1/video/generations/mj_1") => ++polls == 1
                 ? FakeHttpHandler.Json("""{"id":"mj_1","status":"running","progress":0.4}""", HttpStatusCode.Accepted)
@@ -129,6 +129,8 @@ public class VideoGenerationTests
         Assert.Equal(5d, result.Video.DurationSeconds);
         Assert.Contains("5 s, 1280x720", result.Text);
         Assert.Equal([null, 0.4, 1d], progressSeen);
+        Assert.Equal(106, result.JobExpectedSeconds);
+        Assert.Equal("https://api.test.local/v1/video/generations/mj_1", handler.Requests[1].Uri.ToString());
         Assert.Equal($"Bearer {TestData.ApiKey}", handler.Requests[^1].Header("Authorization"));
     }
 
@@ -293,6 +295,46 @@ public class VideoGenerationTests
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => RunAsync(adapter, new PromptDefinition { UserPrompt = "x" }));
     }
+
+    [Fact]
+    public async Task PollFailure_CancelsTheJobAtTheVendor()
+    {
+        var (adapter, handler, _) = Create(r => r.Method == HttpMethod.Post
+            ? FakeHttpHandler.Json("""{"id":"j","status":"queued","cancel_url":"/v1/video/generations/j","poll_url":"/v1/video/generations/j"}""")
+            : r.Method == HttpMethod.Delete
+                ? FakeHttpHandler.Json("""{"id":"j","status":"canceled"}""")
+                : FakeHttpHandler.Json("""{"error":"backend down"}""", HttpStatusCode.BadGateway));
+
+        await Assert.ThrowsAsync<ProviderException>(() => RunAsync(adapter, new PromptDefinition { UserPrompt = "x" }));
+
+        Assert.Equal("/v1/video/generations/j", Assert.Single(handler.Requests, r => r.Method == HttpMethod.Delete).Path);
+    }
+
+    [Fact]
+    public async Task RelativeResultUrl_IsResolvedAgainstTheBaseUrl()
+    {
+        var (adapter, handler, _) = Create(r => r.Path == "/v1/media/artifacts/j/0"
+            ? FakeHttpHandler.Bytes(FakeMp4, "video/mp4")
+            : FakeHttpHandler.Json("""{"id":"j","status":"succeeded","results":[{"url":"/v1/media/artifacts/j/0","content_type":"video/mp4"}]}"""));
+
+        var result = await RunAsync(adapter, new PromptDefinition { UserPrompt = "x" });
+
+        Assert.Equal("https://api.test.local/v1/media/artifacts/j/0", result.Video!.Url);
+        Assert.Equal($"Bearer {TestData.ApiKey}", handler.Requests[^1].Header("Authorization"));
+    }
+
+    [Theory]
+    [InlineData("https://cdn.test/v.mp4", "https://cdn.test/v.mp4")]
+    [InlineData("/v1/jobs/1", "https://api.test.local/v1/jobs/1")]
+    [InlineData("jobs/1", "https://api.test.local/v1/jobs/1")]
+    [InlineData("  ", null)]
+    [InlineData(null, null)]
+    public void ResolveUrl(string? url, string? expected) =>
+        Assert.Equal(expected, OpenAICompatibleAdapter.ResolveUrl(TestData.BaseUrl, url));
+
+    [Fact]
+    public void ResolveUrl_WithInvalidBase_ReturnsInput() =>
+        Assert.Equal("/x", OpenAICompatibleAdapter.ResolveUrl("not a url", "/x"));
 
     // ---------------- Parser ----------------
 

@@ -46,6 +46,9 @@ public sealed class VideoJob
 
     public string? Error { get; private init; }
 
+    /// <summary>Vendor's estimate of the job duration in seconds (MartLLM <c>expected_seconds</c>).</summary>
+    public int? ExpectedSeconds { get; private init; }
+
     public bool IsTerminal => State is VideoJobState.Completed or VideoJobState.Failed or VideoJobState.Cancelled or VideoJobState.Expired;
 
     public static VideoJob Parse(string json)
@@ -77,6 +80,7 @@ public sealed class VideoJob
             CancelUrl = root.GetString("cancel_url"),
             Outputs = outputs,
             CostUsd = root.GetDecimal("usage", "cost") ?? root.GetDecimal("usage", "cost_usd") ?? root.GetDecimal("cost_usd") ?? root.GetDecimal("cost"),
+            ExpectedSeconds = root.GetInt("expected_seconds"),
             Error = state is VideoJobState.Failed or VideoJobState.Cancelled or VideoJobState.Expired ? ParseError(root) : null,
         };
     }
@@ -140,7 +144,7 @@ public sealed class VideoJob
 
         // OpenRouter: unsigned_urls (need the key, same origin) and urls (pre-signed).
         var unsigned = root.GetStrings("unsigned_urls").ToList();
-        foreach (var url in unsigned.Count > 0 ? unsigned : root.GetStrings("urls"))
+        foreach (var url in unsigned.Count > 0 ? unsigned : root.GetStrings("urls").ToList())
         {
             outputs.Add(new VideoOutput(url, null, null, null, null, null));
         }

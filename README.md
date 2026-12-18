@@ -27,6 +27,10 @@ It suits engineers who evaluate vendors such as CheaperInference, MartLLM, OpenR
 |---|---|---|
 | ![Models](docs/images/models.png) | ![HTTP](docs/images/http-debug.png) | ![Suites](docs/images/test-suites.png) |
 
+A video test suite against MartLLM: the job is polled until the clip is ready, then checked and played inline.
+
+![Video generation](docs/images/video.png)
+
 ## Getting started
 
 ### Download

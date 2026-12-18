@@ -127,7 +127,8 @@ public sealed partial class ResultViewModel : ObservableObject
 
             var elapsed = Result.StartedAt is { } started ? $" · {(DateTimeOffset.Now - started).TotalSeconds:0} s" : string.Empty;
             var percent = Result.JobProgress is { } p ? $" · {p * 100:0} %" : string.Empty;
-            return $"Job {Result.JobStatus.Replace('_', ' ')}{percent}{elapsed}";
+            var expected = Result.JobExpectedSeconds is { } e ? $" (vendor expects ~{e} s)" : string.Empty;
+            return $"Job {Result.JobStatus.Replace('_', ' ')}{percent}{elapsed}{expected}";
         }
     }
 

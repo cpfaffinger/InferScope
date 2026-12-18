@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>inferscope</AssemblyName>
+    <RootNamespace>InferScope.Cli</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <Description>Headless InferScope runner: list models and run test suites against AI inference vendors (CI friendly).</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\InferScope.Core\InferScope.Core.csproj" />
+  </ItemGroup>
+
+</Project>

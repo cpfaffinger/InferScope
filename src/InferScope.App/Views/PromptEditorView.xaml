@@ -1,0 +1,104 @@
+<UserControl x:Class="InferScope.App.Views.PromptEditorView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <!-- DataContext: PromptEditorViewModel -->
+    <StackPanel>
+        <TextBlock Text="Name" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+        <ui:TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
+
+        <TextBlock Text="System prompt (optional)" Style="{StaticResource FieldLabel}" />
+        <TextBox Text="{Binding SystemPrompt, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource MultilineBox}" MinHeight="54" MaxHeight="160" />
+
+        <TextBlock Text="User prompt" Style="{StaticResource FieldLabel}" />
+        <TextBox Text="{Binding UserPrompt, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource MultilineBox}" MinHeight="130" MaxHeight="420" />
+
+        <TextBlock Text="PARAMETERS" Style="{StaticResource SectionHeader}" Margin="0,16,0,2" />
+        <TextBlock Text="Empty fields are not sent, so every vendor uses its own default." Style="{StaticResource Muted}" />
+        <UniformGrid Columns="3" Margin="0,4,0,0">
+            <StackPanel Margin="0,0,8,0">
+                <TextBlock Text="Temperature" Style="{StaticResource FieldLabel}" />
+                <ui:TextBox Text="{Binding TemperatureText, UpdateSourceTrigger=LostFocus}" PlaceholderText="default" />
+            </StackPanel>
+            <StackPanel Margin="0,0,8,0">
+                <TextBlock Text="Top P" Style="{StaticResource FieldLabel}" />
+                <ui:TextBox Text="{Binding TopPText, UpdateSourceTrigger=LostFocus}" PlaceholderText="default" />
+            </StackPanel>
+            <StackPanel>
+                <TextBlock Text="Max tokens" Style="{StaticResource FieldLabel}" />
+                <ui:TextBox Text="{Binding MaxTokensText, UpdateSourceTrigger=LostFocus}" PlaceholderText="default" />
+            </StackPanel>
+            <StackPanel Margin="0,0,8,0">
+                <TextBlock Text="Reasoning effort" Style="{StaticResource FieldLabel}" />
+                <ComboBox ItemsSource="{Binding EffortOptions}" SelectedItem="{Binding ReasoningEffort}" />
+            </StackPanel>
+            <StackPanel Margin="0,0,8,0" Grid.ColumnSpan="2">
+                <TextBlock Text="Execution mode" Style="{StaticResource FieldLabel}" />
+                <ComboBox ItemsSource="{Binding KindOptions}" SelectedItem="{Binding SelectedKind}" DisplayMemberPath="Label"
+                          ToolTip="Auto picks chat / image / TTS / STT / embedding / rerank per model from its capabilities." />
+            </StackPanel>
+        </UniformGrid>
+
+        <Expander Header="Attachments &amp; media options" Margin="0,14,0,0">
+            <StackPanel Margin="0,6,0,0">
+                <TextBlock Text="Image (sent to vision-capable chat models)" Style="{StaticResource FieldLabel}" />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <ui:TextBox Text="{Binding ImagePath, UpdateSourceTrigger=LostFocus}" PlaceholderText="No image" />
+                    <ui:Button Grid.Column="1" Icon="{ui:SymbolIcon FolderOpen24}" Command="{Binding BrowseImageCommand}" Margin="6,0,0,0" ToolTip="Browse" />
+                    <ui:Button Grid.Column="2" Icon="{ui:SymbolIcon Dismiss24}" Command="{Binding ClearImageCommand}" Margin="6,0,0,0" ToolTip="Remove" />
+                </Grid>
+                <TextBlock Text="Audio (for speech-to-text models)" Style="{StaticResource FieldLabel}" />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <ui:TextBox Text="{Binding AudioPath, UpdateSourceTrigger=LostFocus}" PlaceholderText="No audio" />
+                    <ui:Button Grid.Column="1" Icon="{ui:SymbolIcon FolderOpen24}" Command="{Binding BrowseAudioCommand}" Margin="6,0,0,0" ToolTip="Browse" />
+                    <ui:Button Grid.Column="2" Icon="{ui:SymbolIcon Dismiss24}" Command="{Binding ClearAudioCommand}" Margin="6,0,0,0" ToolTip="Remove" />
+                </Grid>
+                <UniformGrid Columns="3" Margin="0,4,0,0">
+                    <StackPanel Margin="0,0,8,0">
+                        <TextBlock Text="TTS voice" Style="{StaticResource FieldLabel}" />
+                        <ComboBox ItemsSource="{Binding VoiceOptions}" Text="{Binding Voice}" IsEditable="True" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,8,0">
+                        <TextBlock Text="Audio format" Style="{StaticResource FieldLabel}" />
+                        <ComboBox ItemsSource="{Binding AudioFormatOptions}" SelectedItem="{Binding AudioFormat}" />
+                    </StackPanel>
+                    <StackPanel>
+                        <TextBlock Text="Image size" Style="{StaticResource FieldLabel}" />
+                        <ComboBox ItemsSource="{Binding ImageSizeOptions}" Text="{Binding ImageSize}" IsEditable="True" />
+                    </StackPanel>
+                </UniformGrid>
+                <TextBlock Text="Rerank documents (one per line; the user prompt is the query)" Style="{StaticResource FieldLabel}" />
+                <TextBox Text="{Binding RerankDocuments, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource MultilineBox}" MinHeight="54" />
+            </StackPanel>
+        </Expander>
+
+        <Expander Margin="0,8,0,0">
+            <Expander.Header>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="Extra request body (JSON)" />
+                    <TextBlock Text="  ⚠ invalid" Foreground="#DA3633"
+                               Visibility="{Binding ExtraBodyError, Converter={StaticResource HasValueToVisibility}}" />
+                </StackPanel>
+            </Expander.Header>
+            <StackPanel Margin="0,6,0,0">
+                <DockPanel>
+                    <ui:Button DockPanel.Dock="Right" Content="Format" Icon="{ui:SymbolIcon TextAlignLeft24}" Command="{Binding FormatExtraBodyCommand}" Padding="8,4" />
+                    <TextBlock Text="Deep-merged into every request body, e.g. {&quot;seed&quot;: 42}" Style="{StaticResource Muted}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                </DockPanel>
+                <TextBox Text="{Binding ExtraBodyJson, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource CodeBox}" MinHeight="80" Margin="0,6,0,0" />
+                <TextBlock Text="{Binding ExtraBodyError}" Foreground="#DA3633" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap"
+                           Visibility="{Binding ExtraBodyError, Converter={StaticResource HasValueToVisibility}}" />
+            </StackPanel>
+        </Expander>
+    </StackPanel>
+</UserControl>

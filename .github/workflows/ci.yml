@@ -1,0 +1,114 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  build-test:
+    name: Build, test & coverage
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: dotnet restore InferScope.sln
+
+      - name: Build
+        run: dotnet build InferScope.sln -c Release --no-restore
+
+      - name: Test
+        run: >
+          dotnet test InferScope.sln -c Release --no-build
+          --collect:"XPlat Code Coverage"
+          --results-directory TestResults
+          --logger trx
+          --logger "console;verbosity=minimal"
+
+      - name: Coverage report
+        uses: danielpalme/ReportGenerator-GitHub-Action@5
+        with:
+          reports: TestResults/**/coverage.cobertura.xml
+          targetdir: coverage
+          reporttypes: HtmlInline;MarkdownSummaryGithub;Badges;Cobertura
+          filefilters: -*.g.cs
+          title: InferScope coverage
+
+      - name: Publish coverage summary
+        shell: bash
+        run: cat coverage/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: coverage
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: TestResults/**/*.trx
+
+      - name: Publish app & CLI (smoke)
+        run: |
+          dotnet publish src/InferScope.App/InferScope.App.csproj -c Release -r win-x64 --self-contained false -o publish/app
+          dotnet publish src/InferScope.Cli/InferScope.Cli.csproj -c Release -o publish/cli
+          dotnet publish/cli/inferscope.dll presets
+
+      - name: Upload build
+        uses: actions/upload-artifact@v4
+        with:
+          name: InferScope-win-x64-${{ github.sha }}
+          path: publish
+          retention-days: 14
+
+  coverage-badge:
+    name: Update coverage badge
+    needs: build-test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: coverage
+          path: coverage
+
+      - name: Push badge to the badges branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git init -q badges && cd badges
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if git fetch -q --depth 1 origin badges; then git checkout -q -b badges FETCH_HEAD; else git checkout -q --orphan badges; fi
+          cp ../coverage/badge_linecoverage.svg coverage.svg
+          cp ../coverage/badge_branchcoverage.svg branch-coverage.svg
+          git add coverage.svg branch-coverage.svg
+          if git diff --cached --quiet; then echo "Badge unchanged"; exit 0; fi
+          git commit -q -m "Update coverage badge for ${GITHUB_SHA::7}"
+          git push -q origin HEAD:badges

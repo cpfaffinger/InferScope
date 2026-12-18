@@ -1,0 +1,135 @@
+{
+ "data": [
+  {
+   "architecture": {
+    "input_modalities": [
+     "text",
+     "image"
+    ],
+    "output_modalities": [
+     "text"
+    ]
+   },
+   "available": true,
+   "context_length": 1000000,
+   "created": 1792953347,
+   "display_name": "Abliterated Large Flash",
+   "endpoints": [
+    "/v1/chat/completions",
+    "/v1/messages",
+    "/v1/responses"
+   ],
+   "id": "abliteration-ai/abliteration-abliterated-model-large-flash",
+   "input_modalities": [
+    "text",
+    "image"
+   ],
+   "max_output_tokens": 131072,
+   "nsfw": true,
+   "object": "model",
+   "output_modalities": [
+    "text"
+   ],
+   "owned_by": "Abliteration AI",
+   "pricing": {
+    "cache_read_usd": 0.070313,
+    "cache_write_usd": 0.703125,
+    "completion": "0.00000140625",
+    "input_cache_read": "0.000000070313",
+    "input_cache_write": "0.000000703125",
+    "input_usd": 0.703125,
+    "list_input_usd": 1.25,
+    "list_output_usd": 2.5,
+    "output_usd": 1.40625,
+    "paid_input_usd": 0.792267,
+    "paid_output_usd": 1.584535,
+    "paid_range_input_usd": [
+     0.589088,
+     0.834762
+    ],
+    "paid_range_output_usd": [
+     1.178175,
+     1.669524
+    ],
+    "price_basis": "offers_now",
+    "prompt": "0.000000703125",
+    "unit": "1M tokens"
+   },
+   "supported_parameters": [
+    "include_reasoning",
+    "reasoning",
+    "response_format",
+    "structured_outputs",
+    "tool_choice",
+    "tools"
+   ],
+   "supports_reasoning": true,
+   "supports_tools": true,
+   "supports_vision": true,
+   "top_provider": {
+    "context_length": 1000000,
+    "max_completion_tokens": 131072
+   },
+   "type": "chat"
+  },
+  {
+   "also_callable_as": [
+    "amazon/nova-micro-v1"
+   ],
+   "architecture": {
+    "input_modalities": [
+     "text"
+    ],
+    "output_modalities": [
+     "text"
+    ]
+   },
+   "available": true,
+   "context_length": 128000,
+   "created": 1795532367,
+   "display_name": "Nova Micro",
+   "endpoints": [
+    "/v1/chat/completions",
+    "/v1/messages",
+    "/v1/responses"
+   ],
+   "id": "amazon/nova-micro",
+   "input_modalities": [
+    "text"
+   ],
+   "max_output_tokens": 8192,
+   "nsfw": false,
+   "object": "model",
+   "output_modalities": [
+    "text"
+   ],
+   "owned_by": "Amazon",
+   "pricing": {
+    "completion": "0.0000001225",
+    "input_usd": 0.030625,
+    "output_usd": 0.1225,
+    "price_basis": "offers_now",
+    "prompt": "0.000000030625",
+    "unit": "1M tokens"
+   },
+   "supported_parameters": [
+    "max_tokens",
+    "temperature",
+    "stop",
+    "tools",
+    "tool_choice",
+    "response_format",
+    "structured_outputs"
+   ],
+   "supports_reasoning": false,
+   "supports_tools": true,
+   "supports_vision": false,
+   "top_provider": {
+    "context_length": 128000,
+    "max_completion_tokens": 8192
+   },
+   "type": "chat"
+  }
+ ],
+ "object": "list"
+}

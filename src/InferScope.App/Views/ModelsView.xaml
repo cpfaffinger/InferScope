@@ -1,0 +1,223 @@
+<UserControl x:Class="InferScope.App.Views.ModelsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:vm="clr-namespace:InferScope.App.ViewModels"
+             xmlns:controls="clr-namespace:InferScope.App.Controls">
+    <Grid Margin="20,16,20,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <DockPanel Grid.Row="0" Margin="0,0,0,12">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <ui:ProgressRing IsIndeterminate="True" Width="18" Height="18" Margin="0,0,10,0"
+                                 Visibility="{Binding IsRefreshing, Converter={StaticResource BoolToVisibility}}" />
+                <ui:Button Content="Refresh all vendors" Icon="{ui:SymbolIcon ArrowSync24}" Command="{Binding RefreshAllCommand}" Margin="0,0,6,0" />
+                <ui:Button Appearance="Primary" Icon="{ui:SymbolIcon Play24}" Command="{Binding GoToPlaygroundCommand}">
+                    <ui:Button.Content>
+                        <TextBlock>
+                            <Run Text="Prompt" /> <Run Text="{Binding Workspace.SelectedCount, Mode=OneWay}" /> <Run Text="selected" />
+                        </TextBlock>
+                    </ui:Button.Content>
+                </ui:Button>
+            </StackPanel>
+            <StackPanel>
+                <TextBlock Text="Models" Style="{StaticResource PageTitle}" />
+                <TextBlock Style="{StaticResource PageSubtitle}"
+                           Text="One catalog across all vendors. Filter by capability, search by id, owner or vendor, and tick the models you want to compare." />
+            </StackPanel>
+        </DockPanel>
+
+        <!-- Refresh report -->
+        <ui:InfoBar Grid.Row="1" Margin="0,0,0,10" IsOpen="True" IsClosable="True" Title="Catalog refresh"
+                    Message="{Binding RefreshReport}"
+                    Visibility="{Binding RefreshReport, Converter={StaticResource HasValueToVisibility}}">
+            <ui:InfoBar.Style>
+                <Style TargetType="ui:InfoBar" BasedOn="{StaticResource {x:Type ui:InfoBar}}">
+                    <Setter Property="Severity" Value="Success" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding RefreshHadErrors}" Value="True">
+                            <Setter Property="Severity" Value="Warning" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding IsRefreshing}" Value="True">
+                            <Setter Property="Severity" Value="Informational" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </ui:InfoBar.Style>
+        </ui:InfoBar>
+
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="250" />
+                <ColumnDefinition Width="14" />
+                <ColumnDefinition Width="*" MinWidth="380" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="340" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Filters -->
+            <Border Grid.Column="0" Style="{StaticResource Panel}" Padding="12">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <ui:TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Search models…"
+                                    Icon="{ui:SymbolIcon Search24}" ClearButtonEnabled="True" />
+                        <TextBlock Text="VENDOR" Style="{StaticResource SectionHeader}" Margin="0,14,0,6" />
+                        <ComboBox ItemsSource="{Binding VendorOptions}" SelectedItem="{Binding SelectedVendor}" />
+
+                        <DockPanel Margin="0,16,0,6">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <RadioButton Content="All" GroupName="match" IsChecked="{Binding MatchAll}" Style="{StaticResource SegmentToggle}" FontSize="11"
+                                             ToolTip="Model must have every checked capability" />
+                                <RadioButton Content="Any" GroupName="match" IsChecked="{Binding MatchAll, Converter={StaticResource InvertBool}}" Style="{StaticResource SegmentToggle}" FontSize="11"
+                                             ToolTip="Model must have at least one checked capability" />
+                            </StackPanel>
+                            <TextBlock Text="CAPABILITIES" Style="{StaticResource SectionHeader}" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <ItemsControl ItemsSource="{Binding CapabilityFilters}" ItemsPanel="{StaticResource WrapPanelTemplate}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:CapabilityFilterItem}">
+                                    <ToggleButton Style="{StaticResource ChipToggle}" IsChecked="{Binding IsChecked}" ToolTip="{Binding Descriptor.Description}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Ellipse Width="7" Height="7" Margin="0,0,6,0" VerticalAlignment="Center"
+                                                     Fill="{Binding Descriptor.Group, Converter={StaticResource GroupToBrush}}" />
+                                            <TextBlock Text="{Binding Descriptor.Label}" FontSize="12" />
+                                            <TextBlock Text="{Binding Count}" FontSize="11" Opacity="0.6" Margin="5,0,0,0" />
+                                        </StackPanel>
+                                    </ToggleButton>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <CheckBox Content="Show selected only" IsChecked="{Binding ShowSelectedOnly}" Margin="0,12,0,0" />
+                        <ui:Button Content="Clear filters" Icon="{ui:SymbolIcon FilterDismiss24}" Command="{Binding ClearFiltersCommand}"
+                                   HorizontalAlignment="Stretch" Margin="0,12,0,0" />
+
+                        <TextBlock Text="SELECTION" Style="{StaticResource SectionHeader}" Margin="0,18,0,6" />
+                        <UniformGrid Columns="2">
+                            <ui:Button Content="Select visible" Command="{Binding SelectVisibleCommand}" Margin="0,0,3,0" HorizontalAlignment="Stretch" />
+                            <ui:Button Content="Unselect" Command="{Binding DeselectVisibleCommand}" Margin="3,0,0,0" HorizontalAlignment="Stretch" />
+                        </UniformGrid>
+                        <ui:Button Content="Clear selection" Command="{Binding ClearSelectionCommand}" Margin="0,6,0,0" HorizontalAlignment="Stretch" />
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+
+            <!-- Table -->
+            <Grid Grid.Column="2">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <TextBlock Style="{StaticResource Muted}" Margin="2,0,0,6">
+                    <Run Text="{Binding VisibleCount, Mode=OneWay}" /><Run Text=" of " /><Run Text="{Binding Workspace.Models.Count, Mode=OneWay}" /><Run Text=" models · " /><Run Text="{Binding Workspace.SelectedCount, Mode=OneWay}" /><Run Text=" selected" />
+                </TextBlock>
+                <DataGrid Grid.Row="1" ItemsSource="{Binding ModelsView}" SelectedItem="{Binding CurrentModel}"
+                          AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" IsReadOnly="False"
+                          SelectionMode="Single" SelectionUnit="FullRow" HeadersVisibility="Column" GridLinesVisibility="None"
+                          EnableRowVirtualization="True" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                          RowHeight="34">
+                    <DataGrid.Columns>
+                        <DataGridTemplateColumn Width="52" CanUserSort="False">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate DataType="{x:Type vm:ModelItemViewModel}">
+                                    <CheckBox IsChecked="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Center" VerticalAlignment="Center" MinWidth="0" Width="30" Padding="0" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn Header="Vendor" Binding="{Binding Vendor, Mode=OneWay}" Width="110" IsReadOnly="True" />
+                        <DataGridTemplateColumn Header="Model" Width="2*" SortMemberPath="Id" IsReadOnly="True">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate DataType="{x:Type vm:ModelItemViewModel}">
+                                    <TextBlock Text="{Binding Id}" FontFamily="{StaticResource MonoFont}" FontSize="12" VerticalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="Capabilities" Width="2*" IsReadOnly="True" CanUserSort="False">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate DataType="{x:Type vm:ModelItemViewModel}">
+                                    <ItemsControl ItemsSource="{Binding Badges}" ItemTemplate="{StaticResource CapabilityBadge}"
+                                                  ItemsPanel="{StaticResource HorizontalPanelTemplate}" VerticalAlignment="Center" ClipToBounds="True" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn Header="Context" Binding="{Binding ContextText, Mode=OneWay}" SortMemberPath="SortContext" Width="70" IsReadOnly="True" />
+                        <DataGridTextColumn Header="$/1M in·out" Binding="{Binding PriceText, Mode=OneWay}" SortMemberPath="SortInputPrice" Width="110" IsReadOnly="True" />
+                    </DataGrid.Columns>
+                </DataGrid>
+
+                <StackPanel Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center"
+                            Visibility="{Binding Workspace.Models.Count, Converter={StaticResource HasValueToVisibility}, ConverterParameter=invert}">
+                    <ui:SymbolIcon Symbol="Cube24" FontSize="48" Foreground="{DynamicResource TextFillColorTertiaryBrush}" HorizontalAlignment="Center" />
+                    <TextBlock Text="No models loaded" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,8,0,0" />
+                    <TextBlock Text="Add a vendor and test its connection, or refresh all vendors." Style="{StaticResource Muted}" HorizontalAlignment="Center" />
+                    <ui:Button Content="Go to vendors" Icon="{ui:SymbolIcon Server24}" Command="{Binding GoToVendorsCommand}" HorizontalAlignment="Center" Margin="0,12,0,0" />
+                </StackPanel>
+            </Grid>
+
+            <GridSplitter Grid.Column="3" Width="14" HorizontalAlignment="Center" Background="Transparent" ResizeBehavior="PreviousAndNext" />
+
+            <!-- Detail -->
+            <Border Grid.Column="4" Style="{StaticResource Panel}" Padding="14">
+                <Grid>
+                    <Grid Visibility="{Binding HasCurrent, Converter={StaticResource BoolToVisibility}}">
+                    <Grid DataContext="{Binding CurrentModel}">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="{Binding Name}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            <TextBox Text="{Binding Id, Mode=OneWay}" IsReadOnly="True" BorderThickness="0" Background="Transparent" Padding="0"
+                                     FontFamily="{StaticResource MonoFont}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0" />
+                            <CheckBox Content="Selected for prompting" IsChecked="{Binding IsSelected}" Margin="0,8,0,0" />
+                            <ItemsControl ItemsSource="{Binding Badges}" ItemTemplate="{StaticResource CapabilityBadge}" ItemsPanel="{StaticResource WrapPanelTemplate}" Margin="0,10,0,0" />
+                            <TextBlock Style="{StaticResource Muted}" Margin="0,4,0,0">
+                                <Run Text="Capabilities from " /><Run Text="{Binding CapabilitySource, Mode=OneWay}" />
+                            </TextBlock>
+                            <Grid Margin="0,12,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition />
+                                </Grid.RowDefinitions>
+                                <Grid.Resources>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Margin" Value="0,2,12,2" />
+                                        <Setter Property="TextWrapping" Value="Wrap" />
+                                    </Style>
+                                </Grid.Resources>
+                                <TextBlock Grid.Row="0" Text="Vendor" Opacity="0.6" /><TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding Vendor}" />
+                                <TextBlock Grid.Row="1" Text="Owner" Opacity="0.6" /><TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding OwnedBy, TargetNullValue=–}" />
+                                <TextBlock Grid.Row="2" Text="Runs as" Opacity="0.6" /><TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Kind}" />
+                                <TextBlock Grid.Row="3" Text="Context" Opacity="0.6" /><TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding ContextText}" />
+                                <TextBlock Grid.Row="4" Text="Max output" Opacity="0.6" /><TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding MaxOutputText}" />
+                                <TextBlock Grid.Row="5" Text="$/1M tokens" Opacity="0.6" /><TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding PriceText}" />
+                                <TextBlock Grid.Row="6" Text="Created" Opacity="0.6" /><TextBlock Grid.Row="6" Grid.Column="1" Text="{Binding CreatedText}" />
+                            </Grid>
+                            <TextBlock Text="{Binding Model.Description}" TextWrapping="Wrap" Margin="0,10,0,0" FontSize="12"
+                                       Visibility="{Binding Model.Description, Converter={StaticResource HasValueToVisibility}}" />
+                            <DockPanel Margin="0,14,0,6">
+                                <ui:Button DockPanel.Dock="Right" Icon="{ui:SymbolIcon Copy24}" ToolTip="Copy model id" Padding="6,4"
+                                           Command="{Binding DataContext.CopyIdCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+                                <TextBlock Text="RAW METADATA" Style="{StaticResource SectionHeader}" VerticalAlignment="Center" />
+                            </DockPanel>
+                        </StackPanel>
+                        <controls:JsonViewer Grid.Row="1" Text="{Binding Model.RawJson}" />
+                    </Grid>
+                    </Grid>
+                    <TextBlock Text="Select a model to see its details and raw vendor metadata." Style="{StaticResource Muted}"
+                               VerticalAlignment="Center" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
+                               Visibility="{Binding HasCurrent, Converter={StaticResource BoolToVisibility}, ConverterParameter=invert}" />
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

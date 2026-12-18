@@ -1,0 +1,366 @@
+<UserControl x:Class="InferScope.App.Views.SuitesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:vm="clr-namespace:InferScope.App.ViewModels"
+             xmlns:views="clr-namespace:InferScope.App.Views"
+             xmlns:models="clr-namespace:InferScope.Core.Models;assembly=InferScope.Core"
+             x:Name="Root">
+    <Grid Margin="20,16,20,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <DockPanel Grid.Row="0" Margin="0,0,0,8">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <StackPanel VerticalAlignment="Center" Margin="0,0,12,0" Width="200"
+                            Visibility="{Binding IsRunning, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="{Binding RunProgressText}" Style="{StaticResource Muted}" HorizontalAlignment="Right" />
+                    <ProgressBar Value="{Binding RunProgress}" Height="4" Margin="0,4,0,0" />
+                </StackPanel>
+                <ui:Button Content="Import" Icon="{ui:SymbolIcon ArrowImport24}" Command="{Binding ImportSuitesCommand}" Margin="0,0,6,0" />
+                <ui:Button Content="Export all" Icon="{ui:SymbolIcon ArrowExportLtr24}" Command="{Binding ExportSuitesCommand}" CommandParameter="all" Margin="0,0,6,0" />
+                <ui:Button Content="Cancel" Icon="{ui:SymbolIcon Stop24}" Command="{Binding CancelCommand}" Margin="0,0,6,0"
+                           Visibility="{Binding IsRunning, Converter={StaticResource BoolToVisibility}}" />
+                <ui:Button Content="Run suite" Appearance="Primary" Icon="{ui:SymbolIcon Play24}" Command="{Binding RunSuiteCommand}" />
+            </StackPanel>
+            <StackPanel>
+                <TextBlock Text="Test suites" Style="{StaticResource PageTitle}" />
+                <TextBlock Style="{StaticResource PageSubtitle}"
+                           Text="Control instances: prompts with expected outcomes, run against a fixed set of models. Export a suite and run it headless in CI with the inferscope CLI." />
+            </StackPanel>
+        </DockPanel>
+
+        <TabControl Grid.Row="1" SelectedIndex="{Binding SelectedTab}">
+            <!-- ============ DEFINITION ============ -->
+            <TabItem Header="Definition">
+                <Grid Margin="0,10,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="230" />
+                        <ColumnDefinition Width="14" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Suites -->
+                    <Border Style="{StaticResource Panel}" Padding="10">
+                        <DockPanel>
+                            <UniformGrid DockPanel.Dock="Top" Columns="3" Margin="0,0,0,8">
+                                <ui:Button Icon="{ui:SymbolIcon Add24}" ToolTip="New suite" Command="{Binding NewSuiteCommand}" Margin="0,0,3,0" HorizontalAlignment="Stretch" />
+                                <ui:Button Icon="{ui:SymbolIcon Copy24}" ToolTip="Duplicate suite" Command="{Binding DuplicateSuiteCommand}" Margin="0,0,3,0" HorizontalAlignment="Stretch" />
+                                <ui:Button Icon="{ui:SymbolIcon Delete24}" ToolTip="Delete suite" Command="{Binding DeleteSuiteCommand}" HorizontalAlignment="Stretch" />
+                            </UniformGrid>
+                            <ListBox ItemsSource="{Binding Suites}" SelectedItem="{Binding SelectedSuite}" ItemContainerStyle="{StaticResource ListRow}"
+                                     Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type vm:SuiteViewModel}">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding Summary}" Style="{StaticResource Muted}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </DockPanel>
+                    </Border>
+
+                    <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Center"
+                                Visibility="{Binding HasSuite, Converter={StaticResource BoolToVisibility}, ConverterParameter=invert}">
+                        <ui:SymbolIcon Symbol="ShieldCheckmark24" FontSize="48" Foreground="{DynamicResource TextFillColorTertiaryBrush}" HorizontalAlignment="Center" />
+                        <TextBlock Text="No test suite yet" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,8,0,0" />
+                        <TextBlock Text="Create one here (selected models become its targets) or use 'Save as test case' in the Playground." Style="{StaticResource Muted}" HorizontalAlignment="Center" />
+                        <ui:Button Content="New suite" Appearance="Primary" Icon="{ui:SymbolIcon Add24}" Command="{Binding NewSuiteCommand}" HorizontalAlignment="Center" Margin="0,12,0,0" />
+                    </StackPanel>
+
+                    <!-- Suite editor -->
+                    <Grid Grid.Column="2" Visibility="{Binding HasSuite, Converter={StaticResource BoolToVisibility}}">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <Border Style="{StaticResource Panel}" Padding="12" Margin="0,0,0,12" DataContext="{Binding SelectedSuite}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="2*" />
+                                    <ColumnDefinition Width="3*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Margin="0,0,8,0">
+                                    <TextBlock Text="Suite name" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+                                    <ui:TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Margin="0,0,8,0">
+                                    <TextBlock Text="Description" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+                                    <ui:TextBox Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2" Margin="0,0,8,0" Width="110">
+                                    <TextBlock Text="Repetitions" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+                                    <ui:NumberBox Value="{Binding Repetitions}" Minimum="1" Maximum="100" MaxDecimalPlaces="0" ToolTip="Run every case N times per model (flakiness)" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="3" Margin="0,0,8,0" Width="110">
+                                    <TextBlock Text="Parallel" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+                                    <ui:NumberBox Value="{Binding MaxConcurrency}" Minimum="1" Maximum="64" MaxDecimalPlaces="0" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="4" Margin="0,0,8,0" Width="90">
+                                    <TextBlock Text="Timeout (s)" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+                                    <ui:TextBox Text="{Binding TimeoutText, UpdateSourceTrigger=LostFocus}" PlaceholderText="default" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="5" Orientation="Horizontal" VerticalAlignment="Bottom">
+                                    <ui:Button Content="Save" Icon="{ui:SymbolIcon Save24}" Appearance="Primary" Margin="0,0,6,0"
+                                               Command="{Binding DataContext.SaveCommand, ElementName=Root}" />
+                                    <ui:Button Icon="{ui:SymbolIcon ArrowExportLtr24}" ToolTip="Export this suite"
+                                               Command="{Binding DataContext.ExportSuitesCommand, ElementName=Root}" CommandParameter="selected" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <Grid Grid.Row="1">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="240" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="*" MinWidth="320" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="280" />
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Cases -->
+                            <Border Style="{StaticResource Panel}" Padding="10">
+                                <DockPanel>
+                                    <DockPanel DockPanel.Dock="Top" Margin="2,0,0,8">
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                            <ui:Button Icon="{ui:SymbolIcon Add16}" Padding="5" ToolTip="Add case" Command="{Binding AddCaseCommand}" Margin="0,0,3,0" />
+                                            <ui:Button Icon="{ui:SymbolIcon Copy16}" Padding="5" ToolTip="Duplicate case" Command="{Binding DuplicateCaseCommand}" Margin="0,0,3,0" />
+                                            <ui:Button Icon="{ui:SymbolIcon Delete16}" Padding="5" ToolTip="Delete case" Command="{Binding DeleteCaseCommand}" />
+                                        </StackPanel>
+                                        <TextBlock Text="CASES" Style="{StaticResource SectionHeader}" VerticalAlignment="Center" />
+                                    </DockPanel>
+                                    <ListBox ItemsSource="{Binding SelectedSuite.Cases}" SelectedItem="{Binding SelectedCase}" ItemContainerStyle="{StaticResource ListRow}"
+                                             Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate DataType="{x:Type vm:CaseViewModel}">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="*" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <CheckBox IsChecked="{Binding Enabled}" MinWidth="0" Width="30" Padding="0" Margin="0,0,4,0" VerticalAlignment="Top" ToolTip="Enabled" />
+                                                    <StackPanel Grid.Column="1">
+                                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Text="{Binding Summary}" Style="{StaticResource Muted}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                                                    </StackPanel>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </DockPanel>
+                            </Border>
+
+                            <!-- Case editor -->
+                            <Border Grid.Column="2" Style="{StaticResource Panel}" Padding="0">
+                                <Grid>
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="14" Visibility="{Binding HasCase, Converter={StaticResource BoolToVisibility}}">
+                                        <StackPanel>
+                                            <TextBlock Text="Case name" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+                                            <ui:TextBox Text="{Binding SelectedCase.Name, UpdateSourceTrigger=PropertyChanged}" />
+                                            <TextBlock Text="PROMPT" Style="{StaticResource SectionHeader}" Margin="0,16,0,6" />
+                                            <views:PromptEditorView DataContext="{Binding CaseEditor}" />
+                                            <TextBlock Text="EXPECTED OUTCOME (CHECKS)" Style="{StaticResource SectionHeader}" Margin="0,18,0,6" />
+                                            <views:AssertionListView DataContext="{Binding CaseAssertions}" />
+                                        </StackPanel>
+                                    </ScrollViewer>
+                                    <TextBlock Text="Select or add a case." Style="{StaticResource Muted}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                               Visibility="{Binding HasCase, Converter={StaticResource BoolToVisibility}, ConverterParameter=invert}" />
+                                </Grid>
+                            </Border>
+
+                            <!-- Targets -->
+                            <Border Grid.Column="4" Style="{StaticResource Panel}" Padding="10">
+                                <DockPanel>
+                                    <StackPanel DockPanel.Dock="Top" Margin="2,0,0,8">
+                                        <TextBlock Text="TARGET MODELS" Style="{StaticResource SectionHeader}" />
+                                        <ui:Button Content="Add selected models" Icon="{ui:SymbolIcon Add24}" Command="{Binding AddSelectedModelsCommand}"
+                                                   HorizontalAlignment="Stretch" Margin="0,6,0,0"
+                                                   ToolTip="Adds the models currently ticked on the Models page" />
+                                    </StackPanel>
+                                    <ListBox ItemsSource="{Binding SelectedSuite.Targets}" SelectedItem="{Binding SelectedTarget}" ItemContainerStyle="{StaticResource ListRow}"
+                                             Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate DataType="{x:Type models:ModelReference}">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <StackPanel>
+                                                        <TextBlock Text="{Binding ModelId}" FontFamily="{StaticResource MonoFont}" FontSize="12" TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Text="{Binding ProfileName}" Style="{StaticResource Muted}" FontSize="11" />
+                                                    </StackPanel>
+                                                    <ui:Button Grid.Column="1" Icon="{ui:SymbolIcon Dismiss16}" Padding="4" ToolTip="Remove"
+                                                               Command="{Binding DataContext.RemoveTargetCommand, ElementName=Root}" CommandParameter="{Binding}" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </DockPanel>
+                            </Border>
+                        </Grid>
+                    </Grid>
+                </Grid>
+            </TabItem>
+
+            <!-- ============ RESULTS ============ -->
+            <TabItem Header="Results">
+                <Grid Margin="0,10,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="230" />
+                        <ColumnDefinition Width="14" />
+                        <ColumnDefinition Width="*" MinWidth="320" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="440" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Run history -->
+                    <Border Style="{StaticResource Panel}" Padding="10">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Top" Text="SUITE RUNS" Style="{StaticResource SectionHeader}" Margin="2,0,0,8" />
+                            <ListBox ItemsSource="{Binding SuiteRuns}" SelectedItem="{Binding SelectedRun}" ItemContainerStyle="{StaticResource ListRow}"
+                                     Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type vm:SuiteRunViewModel}">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Ellipse Style="{StaticResource StatusDot}" Fill="{Binding Passed, Converter={StaticResource StatusToBrush}}" Margin="0,0,8,0" />
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding Summary}" Style="{StaticResource Muted}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </DockPanel>
+                    </Border>
+
+                    <TextBlock Grid.Column="2" Text="Run a suite to see the pass/fail matrix." Style="{StaticResource Muted}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                               Visibility="{Binding HasRun, Converter={StaticResource BoolToVisibility}, ConverterParameter=invert}" />
+
+                    <!-- Matrix -->
+                    <Grid Grid.Column="2" Visibility="{Binding HasRun, Converter={StaticResource BoolToVisibility}}">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Border Style="{StaticResource Panel}" Padding="12" Margin="0,0,0,10">
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <ui:Button Content="HTML" Icon="{ui:SymbolIcon DocumentText24}" Command="{Binding ExportRunCommand}" CommandParameter="Html" Margin="0,0,4,0" Padding="8,4" />
+                                    <ui:Button Content="JUnit" Command="{Binding ExportRunCommand}" CommandParameter="JUnit" Margin="0,0,4,0" Padding="8,4" />
+                                    <ui:Button Content="MD" Command="{Binding ExportRunCommand}" CommandParameter="Markdown" Margin="0,0,4,0" Padding="8,4" />
+                                    <ui:Button Content="CSV" Command="{Binding ExportRunCommand}" CommandParameter="Csv" Margin="0,0,4,0" Padding="8,4" />
+                                    <ui:Button Content="JSON" Command="{Binding ExportRunCommand}" CommandParameter="Json" Padding="8,4" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" DataContext="{Binding SelectedRun}">
+                                    <Border CornerRadius="6" Padding="10,4" Background="{Binding Passed, Converter={StaticResource StatusToBrush}}" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding VerdictText}" FontWeight="Bold" Foreground="White" />
+                                    </Border>
+                                    <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                                        <TextBlock Text="{Binding Summary}" Style="{StaticResource Muted}" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+
+                        <Border Grid.Row="1" Style="{StaticResource Panel}" Padding="10">
+                            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" DataContext="{Binding SelectedRun}">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="CASE \ MODEL" Width="200" Style="{StaticResource SectionHeader}" VerticalAlignment="Bottom" />
+                                        <ItemsControl ItemsSource="{Binding ModelHeaders}" ItemsPanel="{StaticResource HorizontalPanelTemplate}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding}" Width="124" Margin="2,0" FontSize="11" TextWrapping="Wrap" TextAlignment="Center"
+                                                               FontFamily="{StaticResource MonoFont}" VerticalAlignment="Bottom" ToolTip="{Binding}" MaxHeight="64" TextTrimming="CharacterEllipsis" />
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                    <ItemsControl ItemsSource="{Binding Rows}" Margin="0,6,0,0">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="{x:Type vm:MatrixRowViewModel}">
+                                                <StackPanel Orientation="Horizontal" Margin="0,2">
+                                                    <TextBlock Text="{Binding CaseName}" Width="200" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding CaseName}" />
+                                                    <ItemsControl ItemsSource="{Binding Cells}" ItemsPanel="{StaticResource HorizontalPanelTemplate}">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate DataType="{x:Type vm:MatrixCellViewModel}">
+                                                                <Button Width="124" Height="30" Margin="2,0" Cursor="Hand"
+                                                                        Command="{Binding DataContext.SelectCellCommand, ElementName=Root}" CommandParameter="{Binding}">
+                                                                    <Button.Template>
+                                                                        <ControlTemplate TargetType="Button">
+                                                                            <Border x:Name="Bd" CornerRadius="5" Background="{Binding IsPass, Converter={StaticResource StatusToBrush}}" Opacity="0.85">
+                                                                                <TextBlock Text="{Binding Text}" Foreground="White" FontWeight="SemiBold" FontSize="12"
+                                                                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                                            </Border>
+                                                                            <ControlTemplate.Triggers>
+                                                                                <Trigger Property="IsMouseOver" Value="True">
+                                                                                    <Setter TargetName="Bd" Property="Opacity" Value="1" />
+                                                                                </Trigger>
+                                                                            </ControlTemplate.Triggers>
+                                                                        </ControlTemplate>
+                                                                    </Button.Template>
+                                                                </Button>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Border>
+
+                        <!-- Failures -->
+                        <Expander Grid.Row="2" Header="Failures" Margin="0,10,0,0" IsExpanded="True"
+                                  Visibility="{Binding SelectedRun.Failures, Converter={StaticResource HasValueToVisibility}}">
+                            <ListBox ItemsSource="{Binding SelectedRun.Failures}" MaxHeight="200" ItemContainerStyle="{StaticResource ListRow}" Background="Transparent"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="OnFailureSelected">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type vm:FailureItem}">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding Reason}" Style="{StaticResource Muted}" TextWrapping="Wrap" MaxHeight="40" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </Expander>
+                    </Grid>
+
+                    <GridSplitter Grid.Column="3" Width="14" HorizontalAlignment="Center" Background="Transparent" ResizeBehavior="PreviousAndNext" />
+
+                    <!-- Entry detail -->
+                    <Border Grid.Column="4" Style="{StaticResource Panel}" Padding="14">
+                        <Grid>
+                            <DockPanel Visibility="{Binding HasEntry, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock DockPanel.Dock="Top" Text="{Binding SelectedEntryTitle}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,8" />
+                                <views:ResultDetailView DataContext="{Binding SelectedEntry}" />
+                            </DockPanel>
+                            <TextBlock Text="Click a matrix cell or a failure to inspect the output, checks and HTTP exchange." Style="{StaticResource Muted}"
+                                       TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       Visibility="{Binding HasEntry, Converter={StaticResource BoolToVisibility}, ConverterParameter=invert}" />
+                        </Grid>
+                    </Border>
+                </Grid>
+            </TabItem>
+        </TabControl>
+    </Grid>
+</UserControl>

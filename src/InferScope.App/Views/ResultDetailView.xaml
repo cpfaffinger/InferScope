@@ -1,0 +1,138 @@
+<UserControl x:Class="InferScope.App.Views.ResultDetailView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:vm="clr-namespace:InferScope.App.ViewModels"
+             xmlns:controls="clr-namespace:InferScope.App.Controls">
+    <!-- DataContext: ResultViewModel. Full output plus HTTP-level debugging. -->
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <StackPanel>
+            <DockPanel>
+                <Ellipse Style="{StaticResource StatusDot}" Fill="{Binding Status, Converter={StaticResource StatusToBrush}}" Margin="0,0,8,0" />
+                <TextBlock Text="{Binding ModelId}" FontSize="15" FontWeight="SemiBold" FontFamily="{StaticResource MonoFont}" TextTrimming="CharacterEllipsis" />
+            </DockPanel>
+            <TextBlock Style="{StaticResource Muted}">
+                <Run Text="{Binding Vendor, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding KindText, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding StatusText, Mode=OneWay}" />
+            </TextBlock>
+            <UniformGrid Columns="4" Margin="0,10,0,4">
+                <UniformGrid.Resources>
+                    <Style TargetType="TextBlock">
+                        <Setter Property="FontSize" Value="12" />
+                        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                    </Style>
+                </UniformGrid.Resources>
+                <StackPanel><TextBlock Text="Latency" Opacity="0.6" /><TextBlock Text="{Binding LatencyText}" FontWeight="SemiBold" /></StackPanel>
+                <StackPanel ToolTip="Time until response headers arrived"><TextBlock Text="TTFB" Opacity="0.6" /><TextBlock Text="{Binding HeadersLatencyText}" FontWeight="SemiBold" /></StackPanel>
+                <StackPanel><TextBlock Text="Tokens in → out" Opacity="0.6" /><TextBlock Text="{Binding TokensText}" FontWeight="SemiBold" ToolTip="{Binding TokensText}" /></StackPanel>
+                <StackPanel><TextBlock Text="Cost" Opacity="0.6" /><TextBlock Text="{Binding CostText}" FontWeight="SemiBold" /></StackPanel>
+                <StackPanel Margin="0,6,0,0"><TextBlock Text="Tokens/s" Opacity="0.6" /><TextBlock Text="{Binding TokensPerSecondText}" FontWeight="SemiBold" /></StackPanel>
+                <StackPanel Margin="0,6,0,0"><TextBlock Text="Characters" Opacity="0.6" /><TextBlock Text="{Binding LengthText}" FontWeight="SemiBold" /></StackPanel>
+                <StackPanel Margin="0,6,0,0"><TextBlock Text="Finish reason" Opacity="0.6" /><TextBlock Text="{Binding FinishReason, TargetNullValue=–}" FontWeight="SemiBold" /></StackPanel>
+                <StackPanel Margin="0,6,0,0"><TextBlock Text="Checks" Opacity="0.6" /><TextBlock Text="{Binding ChecksText, TargetNullValue=–}" FontWeight="SemiBold" /></StackPanel>
+            </UniformGrid>
+        </StackPanel>
+
+        <TabControl Grid.Row="1" Margin="0,8,0,0">
+            <TabItem Header="Output">
+                <Grid Margin="0,8,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <ui:Button Content="Copy" Icon="{ui:SymbolIcon Copy24}" Command="{Binding CopyTextCommand}" Padding="8,4" />
+                    </StackPanel>
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,6,0,0">
+                        <StackPanel>
+                            <Border Padding="8" CornerRadius="6" Background="#22DA3633" Margin="0,0,0,8" Visibility="{Binding HasError, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Text="{Binding Error}" TextWrapping="Wrap" />
+                            </Border>
+                            <TextBox Text="{Binding Text, Mode=OneWay}" Style="{StaticResource OutputBox}" VerticalScrollBarVisibility="Disabled"
+                                     Visibility="{Binding HasText, Converter={StaticResource BoolToVisibility}}" />
+                            <ItemsControl ItemsSource="{Binding Images}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type vm:ImageItemViewModel}">
+                                        <StackPanel Margin="0,0,0,8">
+                                            <Image Source="{Binding Bitmap}" Stretch="Uniform" MaxHeight="600" HorizontalAlignment="Left" />
+                                            <DockPanel Margin="0,4,0,0">
+                                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                                    <ui:Button Content="Open" Icon="{ui:SymbolIcon Open24}" Padding="6,3" Margin="0,0,4,0"
+                                                               Command="{Binding DataContext.OpenImageCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
+                                                    <ui:Button Content="Save" Icon="{ui:SymbolIcon Save24}" Padding="6,3"
+                                                               Command="{Binding DataContext.SaveImageCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
+                                                </StackPanel>
+                                                <TextBlock Text="{Binding Caption}" Style="{StaticResource Muted}" VerticalAlignment="Center" />
+                                            </DockPanel>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <controls:AudioPlayer Artifact="{Binding Audio}" Visibility="{Binding HasAudio, Converter={StaticResource BoolToVisibility}}" />
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </TabItem>
+            <TabItem Header="Reasoning" Visibility="{Binding HasReasoning, Converter={StaticResource BoolToVisibility}}">
+                <TextBox Text="{Binding ReasoningText, Mode=OneWay}" Style="{StaticResource OutputBox}" Margin="0,8,0,0" />
+            </TabItem>
+            <TabItem Header="HTTP">
+                <Grid Margin="0,8,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <ComboBox ItemsSource="{Binding Exchanges}" SelectedItem="{Binding SelectedExchange}" DisplayMemberPath="Title" />
+                        <ui:Button Grid.Column="1" Content="cURL" Icon="{ui:SymbolIcon Copy24}" Command="{Binding CopyCurlCommand}" Margin="6,0,0,0" Padding="8,4"
+                                   ToolTip="Copy as cURL (secrets are redacted)" />
+                    </Grid>
+                    <TextBlock Grid.Row="1" Margin="0,6,0,0" Style="{StaticResource Muted}">
+                        <Run Text="{Binding SelectedExchange.StatusText, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="  ·  " /><Run Text="{Binding SelectedExchange.TimingText, Mode=OneWay}" />
+                    </TextBlock>
+                    <TabControl Grid.Row="2" Margin="0,6,0,0">
+                        <TabItem Header="Response">
+                            <DockPanel Margin="0,6,0,0">
+                                <ui:Button DockPanel.Dock="Top" HorizontalAlignment="Right" Content="Copy" Icon="{ui:SymbolIcon Copy24}" Command="{Binding CopyResponseCommand}" Padding="8,3" Margin="0,0,0,4" />
+                                <controls:JsonViewer Text="{Binding SelectedExchange.ResponseBody}" />
+                            </DockPanel>
+                        </TabItem>
+                        <TabItem Header="Request">
+                            <DockPanel Margin="0,6,0,0">
+                                <ui:Button DockPanel.Dock="Top" HorizontalAlignment="Right" Content="Copy" Icon="{ui:SymbolIcon Copy24}" Command="{Binding CopyRequestCommand}" Padding="8,3" Margin="0,0,0,4" />
+                                <controls:JsonViewer Text="{Binding SelectedExchange.RequestBody}" />
+                            </DockPanel>
+                        </TabItem>
+                        <TabItem Header="Headers">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,6,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="REQUEST" Style="{StaticResource SectionHeader}" Margin="0,0,0,4" />
+                                    <TextBox Text="{Binding SelectedExchange.RequestHeaders, Mode=OneWay}" Style="{StaticResource CodeBox}" IsReadOnly="True" />
+                                    <TextBlock Text="RESPONSE" Style="{StaticResource SectionHeader}" Margin="0,12,0,4" />
+                                    <TextBox Text="{Binding SelectedExchange.ResponseHeaders, Mode=OneWay}" Style="{StaticResource CodeBox}" IsReadOnly="True" />
+                                </StackPanel>
+                            </ScrollViewer>
+                        </TabItem>
+                        <TabItem Header="cURL">
+                            <TextBox Text="{Binding SelectedExchange.Curl, Mode=OneWay}" Style="{StaticResource CodeBox}" IsReadOnly="True" Margin="0,6,0,0" />
+                        </TabItem>
+                    </TabControl>
+                </Grid>
+            </TabItem>
+            <TabItem Header="Checks" Visibility="{Binding HasAssertions, Converter={StaticResource BoolToVisibility}}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,8,0,0">
+                    <ItemsControl ItemsSource="{Binding Assertions}" ItemTemplate="{StaticResource AssertionResultTemplate}" />
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
+    </Grid>
+</UserControl>

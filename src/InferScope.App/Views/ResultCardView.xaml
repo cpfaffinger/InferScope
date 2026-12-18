@@ -1,0 +1,90 @@
+<UserControl x:Class="InferScope.App.Views.ResultCardView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:vm="clr-namespace:InferScope.App.ViewModels"
+             xmlns:controls="clr-namespace:InferScope.App.Controls">
+    <!-- DataContext: ResultViewModel. Compact, type-aware rendering of one model's output. -->
+    <Border Style="{StaticResource Panel}" Padding="12" Margin="0">
+        <StackPanel>
+            <!-- Header -->
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Ellipse Style="{StaticResource StatusDot}" Fill="{Binding Status, Converter={StaticResource StatusToBrush}}" Margin="0,0,8,0" VerticalAlignment="Top" />
+                <StackPanel Grid.Column="1" Margin="0,-3,0,0">
+                    <TextBlock Text="{Binding ModelId}" FontWeight="SemiBold" FontFamily="{StaticResource MonoFont}" FontSize="13"
+                               TextTrimming="CharacterEllipsis" ToolTip="{Binding ModelId}" />
+                    <TextBlock Style="{StaticResource Muted}" FontSize="11">
+                        <Run Text="{Binding Vendor, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding KindText, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding StatusText, Mode=OneWay}" />
+                    </TextBlock>
+                </StackPanel>
+                <Border Grid.Column="2" CornerRadius="9" Padding="7,1" VerticalAlignment="Top"
+                        Background="{Binding ChecksPassed, Converter={StaticResource StatusToBrush}}"
+                        Visibility="{Binding HasAssertions, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="{Binding ChecksText}" FontSize="11" Foreground="White" />
+                </Border>
+            </Grid>
+
+            <!-- Metrics -->
+            <WrapPanel Margin="0,8,0,0" TextElement.FontSize="11">
+                <WrapPanel.Resources>
+                    <Style TargetType="Border" BasedOn="{StaticResource Pill}">
+                        <Setter Property="Margin" Value="0,0,4,4" />
+                    </Style>
+                </WrapPanel.Resources>
+                <Border ToolTip="Total latency"><TextBlock Style="{StaticResource PillText}"><Run Text="⏱ " /><Run Text="{Binding LatencyText, Mode=OneWay}" /></TextBlock></Border>
+                <Border ToolTip="Input → output tokens"><TextBlock Style="{StaticResource PillText}"><Run Text="⇄ " /><Run Text="{Binding TokensText, Mode=OneWay}" /></TextBlock></Border>
+                <Border ToolTip="Output tokens per second"><TextBlock Style="{StaticResource PillText}"><Run Text="{Binding TokensPerSecondText, Mode=OneWay}" /><Run Text=" tok/s" /></TextBlock></Border>
+                <Border ToolTip="Cost (reported by vendor, or estimated from catalog pricing)"><TextBlock Style="{StaticResource PillText}" Text="{Binding CostText}" /></Border>
+            </WrapPanel>
+
+            <ProgressBar IsIndeterminate="True" Height="3" Margin="0,6,0,0" Visibility="{Binding IsRunning, Converter={StaticResource BoolToVisibility}}" />
+
+            <!-- Error -->
+            <Border Margin="0,8,0,0" Padding="8" CornerRadius="6" Background="#22DA3633" Visibility="{Binding HasError, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Text="{Binding Error}" TextWrapping="Wrap" FontSize="12" />
+            </Border>
+
+            <!-- Reasoning -->
+            <Expander Header="Reasoning" Margin="0,8,0,0" Visibility="{Binding HasReasoning, Converter={StaticResource BoolToVisibility}}">
+                <TextBox Text="{Binding ReasoningText, Mode=OneWay}" Style="{StaticResource OutputBox}" MaxHeight="200" FontSize="12" Opacity="0.85" />
+            </Expander>
+
+            <!-- Text -->
+            <TextBox Text="{Binding Text, Mode=OneWay}" Style="{StaticResource OutputBox}" MaxHeight="340" Margin="0,8,0,0"
+                     Visibility="{Binding HasText, Converter={StaticResource BoolToVisibility}}" />
+
+            <!-- Images -->
+            <ItemsControl ItemsSource="{Binding Images}" Margin="0,8,0,0" Visibility="{Binding HasImages, Converter={StaticResource BoolToVisibility}}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type vm:ImageItemViewModel}">
+                        <StackPanel Margin="0,0,0,6">
+                            <Border CornerRadius="6" ClipToBounds="True" Cursor="Hand" ToolTip="Open in default viewer">
+                                <Border.InputBindings>
+                                    <MouseBinding Gesture="LeftDoubleClick" Command="{Binding DataContext.OpenImageCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
+                                </Border.InputBindings>
+                                <Image Source="{Binding Bitmap}" Stretch="Uniform" MaxHeight="320" />
+                            </Border>
+                            <DockPanel Margin="0,4,0,0">
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                    <ui:Button Icon="{ui:SymbolIcon Open24}" Padding="4" ToolTip="Open" Margin="0,0,4,0"
+                                               Command="{Binding DataContext.OpenImageCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
+                                    <ui:Button Icon="{ui:SymbolIcon Save24}" Padding="4" ToolTip="Save"
+                                               Command="{Binding DataContext.SaveImageCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
+                                </StackPanel>
+                                <TextBlock Text="{Binding Caption}" Style="{StaticResource Muted}" FontSize="11" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                            </DockPanel>
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- Audio -->
+            <controls:AudioPlayer Artifact="{Binding Audio}" Margin="0,8,0,0" Visibility="{Binding HasAudio, Converter={StaticResource BoolToVisibility}}" />
+        </StackPanel>
+    </Border>
+</UserControl>

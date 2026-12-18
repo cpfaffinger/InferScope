@@ -40,14 +40,14 @@ jobs:
         run: >
           dotnet publish src/InferScope.App/InferScope.App.csproj -c Release -r win-x64 --self-contained true
           -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true
-          -p:Version=${{ steps.version.outputs.version }} -o dist/app
+          -p:Version=${{ steps.version.outputs.version }} -p:DebugType=none -o dist/app
 
       - name: Publish CLI
         shell: bash
         run: |
           for rid in win-x64 linux-x64 osx-arm64; do
             dotnet publish src/InferScope.Cli/InferScope.Cli.csproj -c Release -r $rid --self-contained true \
-              -p:PublishSingleFile=true -p:Version=${{ steps.version.outputs.version }} -o dist/cli-$rid
+              -p:PublishSingleFile=true -p:DebugType=none -p:Version=${{ steps.version.outputs.version }} -o dist/cli-$rid
           done
 
       - name: Package
@@ -55,14 +55,36 @@ jobs:
         run: |
           $v = "${{ steps.version.outputs.version }}"
           Compress-Archive -Path dist/app/* -DestinationPath "dist/InferScope-$v-win-x64.zip"
-          foreach ($rid in 'win-x64','linux-x64','osx-arm64') {
-            Compress-Archive -Path "dist/cli-$rid/*" -DestinationPath "dist/inferscope-cli-$v-$rid.zip"
+          Compress-Archive -Path dist/cli-win-x64/* -DestinationPath "dist/inferscope-cli-$v-win-x64.zip"
+          # tar keeps the executable bit that zip archives created on Windows lose.
+          foreach ($rid in 'linux-x64','osx-arm64') {
+            $exe = "dist/cli-$rid/inferscope"
+            if (-not (Test-Path $exe)) { throw "Missing $exe" }
+            python -c "import sys,tarfile; t=tarfile.open(sys.argv[1],'w:gz'); i=t.gettarinfo(sys.argv[2],'inferscope'); i.mode=0o755; i.uid=i.gid=0; i.uname=i.gname=''; t.addfile(i,open(sys.argv[2],'rb')); t.close()" "dist/inferscope-cli-$v-$rid.tar.gz" $exe
+            if ($LASTEXITCODE) { throw "tar failed for $rid" }
           }
+          Get-ChildItem dist -File | Where-Object Extension -in '.zip','.gz' | ForEach-Object {
+            "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant())  $($_.Name)"
+          } | Set-Content dist/SHA256SUMS.txt -Encoding ascii
+          Get-Content dist/SHA256SUMS.txt
+
+      - name: Release notes from CHANGELOG.md
+        shell: pwsh
+        run: |
+          $v = [regex]::Escape("${{ steps.version.outputs.version }}")
+          $text = Get-Content CHANGELOG.md -Raw
+          $m = [regex]::Match($text, "(?ms)^## \[$v\][^\n]*\n(.*?)(?=^## \[|^\[[^\]]+\]:|\z)")
+          $body = if ($m.Success) { $m.Groups[1].Value.Trim() } else { "See CHANGELOG.md." }
+          Set-Content dist/RELEASE_NOTES.md -Value $body -Encoding utf8
 
       - name: Create GitHub release
         uses: softprops/action-gh-release@v3
         with:
           tag_name: v${{ steps.version.outputs.version }}
           name: InferScope ${{ steps.version.outputs.version }}
-          generate_release_notes: true
-          files: dist/*.zip
+          body_path: dist/RELEASE_NOTES.md
+          make_latest: true
+          files: |
+            dist/*.zip
+            dist/*.tar.gz
+            dist/SHA256SUMS.txt

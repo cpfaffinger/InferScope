@@ -37,6 +37,8 @@ A video test suite against MartLLM: the job is polled until the clip is ready, t
 
 Get the latest `InferScope-<version>-win-x64.zip` from [Releases](https://github.com/cpfaffinger/InferScope/releases). It is a self-contained single file with no .NET install required. Unzip it and run `InferScope.exe`.
 
+The command-line runner is published for Windows (`inferscope-cli-<version>-win-x64.zip`), Linux (`-linux-x64.tar.gz`) and macOS on Apple silicon (`-osx-arm64.tar.gz`). Each release also lists SHA-256 checksums in `SHA256SUMS.txt`. The binaries are not code-signed, so Windows SmartScreen and macOS Gatekeeper may ask for confirmation on first start.
+
 ### Build from source
 
 Requirements: Windows 10/11 and the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
@@ -99,6 +101,10 @@ docs/CONCEPT.md                      full design and roadmap
 ```
 
 InferScope talks to vendors over raw HTTP instead of vendor SDKs. That way it shows exactly what goes over the wire, and new OpenAI-compatible gateways work without code changes.
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md).
 
 ## Contributing
 

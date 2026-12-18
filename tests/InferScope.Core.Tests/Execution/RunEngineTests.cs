@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using System.Net;
 using InferScope.Core.Execution;
 using InferScope.Core.Models;
@@ -334,7 +335,8 @@ public class RunEngineTests
 
         await registry.Get(ApiStyle.OpenAICompatible).ListModelsAsync(TestData.Profile(), CancellationToken.None);
 
-        Assert.StartsWith("InferScope/", handler.Requests[0].Header("User-Agent"));
+        Assert.Matches($@"^InferScope/{Regex.Escape(ProviderRegistry.ProductVersion)}\b", handler.Requests[0].Header("User-Agent"));
+        Assert.Matches(@"^\d+\.\d+\.\d+", ProviderRegistry.ProductVersion);
     }
 
     [Fact]

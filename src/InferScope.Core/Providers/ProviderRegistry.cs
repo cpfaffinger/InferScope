@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Net;
 using InferScope.Core.Models;
 using InferScope.Core.Persistence;
@@ -26,9 +27,13 @@ public sealed class ProviderRegistry
         {
             Timeout = Timeout.InfiniteTimeSpan, // Per-request timeouts are applied with cancellation tokens.
         };
-        http.DefaultRequestHeaders.UserAgent.ParseAdd("InferScope/0.1 (+https://github.com/cpfaffinger/InferScope)");
+        http.DefaultRequestHeaders.UserAgent.ParseAdd($"InferScope/{ProductVersion} (+https://github.com/cpfaffinger/InferScope)");
         return new ProviderRegistry([new OpenAICompatibleAdapter(http, secrets), new AnthropicAdapter(http, secrets)]);
     }
+
+    /// <summary>The product version (without build metadata), as sent in the User-Agent header.</summary>
+    public static string ProductVersion { get; } =
+        typeof(ProviderRegistry).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? "0.0.0";
 
     public static HttpMessageHandler CreateDefaultHandler() => new SocketsHttpHandler
     {
